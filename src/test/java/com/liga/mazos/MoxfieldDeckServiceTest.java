@@ -28,6 +28,28 @@ class MoxfieldDeckServiceTest {
     }
 
     @Test
+    void parseDecksOnlyIncludesPauperDecks() throws Exception {
+        MoxfieldDeckService service = new MoxfieldDeckService();
+        String json = """
+                {"data": [
+                    {"publicId": "abc123", "name": "Esper Affinity", "format": "pauper",
+                     "publicUrl": "https://moxfield.com/decks/abc123", "visibility": "public",
+                     "colors": ["W", "U", "B"]},
+                    {"publicId": "ghi789", "name": "Z-Faltantes totales", "format": "none",
+                     "publicUrl": "https://moxfield.com/decks/ghi789", "visibility": "public",
+                     "colors": ["W", "U", "B", "R", "G"]},
+                    {"publicId": "jkl012", "name": "Some Modern Deck", "format": "modern",
+                     "publicUrl": "https://moxfield.com/decks/jkl012", "visibility": "public",
+                     "colors": ["R"]}
+                ]}
+                """;
+
+        List<Deck> decks = service.parseDecks(json);
+
+        assertThat(decks).extracting(Deck::name).containsExactly("Esper Affinity");
+    }
+
+    @Test
     void parseDecksMapsEveryField() throws Exception {
         MoxfieldDeckService service = new MoxfieldDeckService();
         String json = """
