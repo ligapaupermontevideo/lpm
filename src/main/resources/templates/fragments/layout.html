@@ -3,11 +3,17 @@
 <body>
 
 <!--
-  Shared header and footer for every page. Include with th:replace, e.g.:
+  Shared header (with the site-wide navigation bar) and footer for every
+  page. Include with th:replace, e.g.:
     <header th:replace="~{fragments/layout :: header('Calendario de Eventos')}"></header>
     <footer th:replace="~{fragments/layout :: footer}"></footer>
+  The header fragment is a th:block so it can render the <header> and the
+  <nav> as siblings: the nav has to sit directly in <body> to stay stuck to
+  the top of the screen while scrolling (position: sticky only sticks within
+  its parent).
 -->
-<header th:fragment="header(subtitle)">
+<th:block th:fragment="header(subtitle)">
+<header class="site-header">
     <a class="logo-link" th:href="@{/}" aria-label="Liga Pauper Montevideo">
         <img class="logo" th:src="@{/img/logo.png}" alt="Liga Pauper Montevideo"/>
     </a>
@@ -22,6 +28,22 @@
         <span th:if="${cartItemCount > 0}" class="cart-badge" th:text="${cartItemCount}">0</span>
     </a>
 </header>
+<nav class="site-nav" aria-label="Secciones" th:if="${navSections != null}">
+    <div class="site-nav-inner">
+        <a th:href="@{/}"
+           th:classappend="${currentPath == '/'} ? 'active'"
+           th:attr="aria-current=${currentPath == '/'} ? 'page'">Inicio</a>
+        <a th:each="navSection : ${navSections}"
+           th:with="active=${currentPath != null and (currentPath == navSection.url or #strings.startsWith(currentPath, navSection.url + '/'))}"
+           th:href="@{${navSection.url}}"
+           th:classappend="${active} ? 'active'"
+           th:attr="aria-current=${active} ? 'page'">
+            <span th:replace="~{fragments/icons :: icon(${navSection.icon})}"></span>
+            <span th:text="${navSection.name}">Seccion</span>
+        </a>
+    </div>
+</nav>
+</th:block>
 
 <footer th:fragment="footer">
     <p>Liga Pauper Montevideo &copy; 2026</p>
