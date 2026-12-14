@@ -9,7 +9,11 @@ COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 
 COPY src ./src
-RUN mvn -B -q -DskipTests package
+# -U: re-check anything the cached go-offline layer above recorded as a
+# failed download. Without it, a transient Maven Central hiccup during
+# that layer gets cached as "not found" and every later build fails with
+# "Could not find artifact ..." until the build cache is cleared.
+RUN mvn -B -q -U -DskipTests package
 
 # --- Runtime stage: just a JRE and the jar. ---
 FROM eclipse-temurin:17-jre-jammy
