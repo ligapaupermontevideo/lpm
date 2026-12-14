@@ -151,6 +151,14 @@ public class MoxfieldDeckService {
             if (!"public".equals(entry.path("visibility").asText())) {
                 continue;
             }
+            // Only actual league decks: the account also keeps public
+            // helper lists (e.g. a "missing cards" list with format
+            // "none") that must never be shown or offered for reservation.
+            // Moxfield doesn't expose folders publicly, so format is the
+            // signal we have.
+            if (!"pauper".equalsIgnoreCase(entry.path("format").asText())) {
+                continue;
+            }
 
             List<String> colors = new ArrayList<>();
             entry.path("colors").forEach(color -> colors.add(color.asText()));
