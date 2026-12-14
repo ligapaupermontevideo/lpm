@@ -16,7 +16,46 @@
 <header th:replace="~{fragments/layout :: header('')}"></header>
 
 <main>
+    <section th:if="${calendarEnabled}" class="home-hero">
+        <th:block th:if="${nextDate != null}">
+            <p class="home-hero-eyebrow">Próxima fecha</p>
+            <h2 class="home-hero-date" th:text="${nextDate.label}">Sábado 20 de diciembre</h2>
+            <p class="home-hero-title" th:text="${nextEvent.displayTitle}">Fecha oficial</p>
+            <div class="home-hero-meta">
+                <span th:if="${nextTime != null}">
+                    <span th:replace="~{fragments/icons :: icon('clock')}"></span>
+                    <span th:text="${nextTime} + ' hs'">18:00 hs</span>
+                </span>
+                <span th:if="${!#strings.isEmpty(nextEvent.location)}">
+                    <span th:replace="~{fragments/icons :: icon('pin')}"></span>
+                    <span th:text="${nextEvent.location}">Lugar</span>
+                </span>
+                <span th:if="${nextEvent.noDecks}" class="home-hero-badge">Traé tu propio deck</span>
+            </div>
+            <div class="home-hero-actions">
+                <a class="btn-hero btn-hero-primary"
+                   th:href="@{/calendario/anotarse(fecha=${nextDate.value})}">Anotarme</a>
+                <a class="btn-hero btn-hero-secondary" th:href="@{/calendario}">
+                    <span th:replace="~{fragments/icons :: icon('calendar')}"></span>
+                    Ver calendario
+                </a>
+            </div>
+        </th:block>
+        <th:block th:if="${nextDate == null}">
+            <p class="home-hero-eyebrow">Próxima fecha</p>
+            <h2 class="home-hero-date">Por ahora no hay fechas abiertas</h2>
+            <p class="home-hero-title">Mirá el calendario para ver cuándo se juega la próxima.</p>
+            <div class="home-hero-actions">
+                <a class="btn-hero btn-hero-primary" th:href="@{/calendario}">
+                    <span th:replace="~{fragments/icons :: icon('calendar')}"></span>
+                    Ver calendario
+                </a>
+            </div>
+        </th:block>
+    </section>
+
     <section class="home-section">
+        <h2 class="home-heading">Explorá la liga</h2>
         <div class="section-grid">
             <a th:each="section : ${sections}"
                class="section-card"

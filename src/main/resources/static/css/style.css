@@ -155,6 +155,164 @@ header {
     letter-spacing: 2px;
 }
 
+/* Site-wide navigation bar — sits right under the header and stays stuck
+   to the top while scrolling, so every section is one tap away from any
+   page. On narrow screens the links scroll sideways instead of wrapping. */
+.site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: saturate(180%) blur(10px);
+    -webkit-backdrop-filter: saturate(180%) blur(10px);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.site-nav-inner {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0.55rem 1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.site-nav-inner::-webkit-scrollbar {
+    display: none;
+}
+
+.site-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.site-nav a .icon {
+    font-size: 1rem;
+}
+
+.site-nav a:hover {
+    background: var(--color-accent-tint);
+    color: var(--color-accent-strong);
+}
+
+.site-nav a.active {
+    background: var(--color-accent);
+    color: var(--color-surface);
+}
+
+/* Home hero — the next league date and a direct way to sign up for it. */
+.home-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 2.2rem 2rem;
+    margin-bottom: 2.5rem;
+    color: var(--color-surface);
+    background:
+        radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.18), transparent 45%),
+        linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-strong) 55%, var(--color-text) 130%);
+    box-shadow: 0 10px 30px rgba(173, 70, 15, 0.25);
+}
+
+.home-hero-eyebrow {
+    font-family: var(--font-display-caps);
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: 0.85;
+}
+
+.home-hero-date {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    line-height: 1.15;
+    margin-top: 0.4rem;
+}
+
+.home-hero-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 0.3rem;
+    opacity: 0.95;
+}
+
+.home-hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.2rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+}
+
+.home-hero-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.home-hero-badge {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    padding: 0.2rem 0.7rem;
+}
+
+.home-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.6rem;
+}
+
+.btn-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.8rem 1.4rem;
+    border-radius: 10px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-hero:hover {
+    transform: translateY(-1px);
+}
+
+.btn-hero-primary {
+    background: var(--color-surface);
+    color: var(--color-accent-strong);
+    box-shadow: 0 4px 14px rgba(24, 34, 61, 0.2);
+}
+
+.btn-hero-secondary {
+    color: var(--color-surface);
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+}
+
+.btn-hero-secondary:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.home-heading {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    color: var(--color-text);
+    margin-bottom: 1rem;
+}
+
 /* Main */
 main {
     flex: 1;
@@ -1452,6 +1610,36 @@ footer {
 
     .header-content h1 {
         font-size: 1.5rem;
+    }
+
+    .site-nav-inner {
+        justify-content: flex-start;
+        gap: 0.2rem;
+        padding: 0.5rem 0.6rem;
+    }
+
+    .site-nav a {
+        padding: 0.4rem 0.7rem;
+        font-size: 0.85rem;
+    }
+
+    .site-nav a .icon {
+        display: none;
+    }
+
+    .home-hero {
+        padding: 1.6rem 1.3rem;
+        border-radius: 14px;
+    }
+
+    .home-hero-date {
+        font-size: 1.7rem;
+    }
+
+    .btn-hero {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 0.8rem 1rem;
     }
 
     .logo-link {
