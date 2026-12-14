@@ -21,6 +21,33 @@
         <java.version>17</java.version>
     </properties>
 
+    <!-- Google's official mirror of Maven Central, tried before Central
+         itself (which Maven always keeps as the last fallback). Render's
+         Docker builds intermittently get "Could not find artifact ..."
+         from repo.maven.apache.org for jars that do exist there (seen with
+         byte-buddy and micrometer-observation), so the build shouldn't
+         depend on that single host. -->
+    <repositories>
+        <repository>
+            <id>google-maven-central</id>
+            <name>Google Maven Central mirror</name>
+            <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
+    <pluginRepositories>
+        <pluginRepository>
+            <id>google-maven-central</id>
+            <name>Google Maven Central mirror</name>
+            <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </pluginRepository>
+    </pluginRepositories>
+
     <dependencies>
         <!-- Spring Boot Web + Thymeleaf -->
         <dependency>
