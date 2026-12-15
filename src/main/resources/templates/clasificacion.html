@@ -16,14 +16,157 @@
 <header th:replace="~{fragments/layout :: header(${section.name})}"></header>
 
 <main>
-    <section class="clasificacion-section">
-        <div class="clasificacion-wrap">
-            <iframe th:src="${standingsUrl}" title="Clasificación de la liga"></iframe>
+    <section class="standings-section">
+
+        <div th:if="${standings == null}" class="no-events">
+            No se pudo cargar la clasificaci&oacute;n en este momento.
+            <a th:href="${lpiUrl}" target="_blank" rel="noopener">Verla en la Lega Pauper Italia</a>
         </div>
 
+        <th:block th:if="${standings != null}" th:with="season=${standings.season}">
+
+            <!-- Season picker: links, so each season has its own shareable URL. -->
+            <nav class="season-picker" th:if="${#lists.size(seasons) > 1}" aria-label="Temporadas">
+                <a th:each="option : ${seasons}" class="season-pill"
+                   th:href="@{/clasificacion(temporada=${option.id})}"
+                   th:classappend="${option.id == season.id} ? 'active'"
+                   th:attr="aria-current=${option.id == season.id} ? 'page'"
+                   th:text="${option.name}">Temporada</a>
+            </nav>
+
+            <!-- Season summary -->
+            <section class="home-hero standings-hero">
+                <p class="home-hero-eyebrow" th:text="${season.finished} ? 'Temporada finalizada' : 'Temporada en curso'">Temporada</p>
+                <h2 class="home-hero-date" th:text="${season.name}">Temporada Primavera 26</h2>
+                <div class="home-hero-meta">
+                    <span>
+                        <span th:replace="~{fragments/icons :: icon('calendar')}"></span>
+                        <span th:text="|${#temporals.format(season.startDate, 'd/M')} al ${#temporals.format(season.endDate, 'd/M/yyyy')}|">19/10 al 30/11/2026</span>
+                    </span>
+                    <span>
+                        <span th:replace="~{fragments/icons :: icon('trophy')}"></span>
+                        <span th:text="|${season.stagesPlayed} de ${season.scheduledStages} fechas jugadas|">18 de 18 fechas jugadas</span>
+                    </span>
+                    <span>
+                        <span th:replace="~{fragments/icons :: icon('users')}"></span>
+                        <span th:text="|${#numbers.formatDecimal(season.averagePlayersPerStage, 1, 1, 'COMMA')} jugadores por fecha|">10,4 jugadores por fecha</span>
+                    </span>
+                    <span class="home-hero-badge" th:if="${season.bestStages > 0}"
+                          th:text="|Suman las ${season.bestStages} mejores fechas|">Suman las 5 mejores fechas</span>
+                </div>
+            </section>
+
+            <!-- Podium -->
+            <section class="podium" th:unless="${#lists.isEmpty(standings.ranking)}" aria-label="Podio">
+                <article th:each="player : ${standings.podium()}" class="podium-card"
+                         th:classappend="|podium-${player.position}|">
+                    <span class="podium-place" th:text="|${player.position}°|">1°</span>
+                    <h3 class="podium-name" th:text="${player.name}">Jugador</h3>
+                    <p class="podium-points"><strong th:text="${player.totalPoints}">54</strong> pts</p>
+                    <p class="podium-meta"
+                       th:text="|${player.stagesPlayed} ${player.stagesPlayed == 1 ? 'fecha' : 'fechas'} · ${player.stagesWon} ${player.stagesWon == 1 ? 'ganada' : 'ganadas'}|">11 fechas · 4 ganadas</p>
+                </article>
+            </section>
+
+            <!-- Full ranking -->
+            <section class="preview-card">
+                <div class="preview-header">
+                    <h2 class="preview-title">Clasificaci&oacute;n</h2>
+                    <span class="standings-count" th:text="|${#lists.size(standings.ranking)} jugadores|">57 jugadores</span>
+                </div>
+
+                <p th:if="${#lists.isEmpty(standings.ranking)}" class="standings-empty">Todav&iacute;a no hay resultados en esta temporada.</p>
+
+                <div class="standings-table-wrap" th:unless="${#lists.isEmpty(standings.ranking)}">
+                    <table class="standings-table">
+                        <thead>
+                        <tr>
+                            <th scope="col" class="col-pos">#</th>
+                            <th scope="col">Jugador</th>
+                            <th scope="col" class="col-num">Pts</th>
+                            <th scope="col" class="col-num" title="Fechas jugadas">Fechas</th>
+                            <th scope="col" class="col-num" title="Fechas ganadas">Ganadas</th>
+                            <th scope="col" class="col-num col-optional" title="Fechas sin perder">Perfectas</th>
+                            <th scope="col" class="col-optional" th:text="|Puntos por fecha (suman las ${season.bestStages} mejores)|">Puntos por fecha</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="player : ${standings.ranking}" th:classappend="${player.position <= 3} ? 'top-row'">
+                            <td class="col-pos" th:text="${player.position}">1</td>
+                            <td class="col-name" th:text="${player.name}">Jugador</td>
+                            <td class="col-num col-points" th:text="${player.totalPoints}">54</td>
+                            <td class="col-num" th:text="${player.stagesPlayed}">11</td>
+                            <td class="col-num" th:text="${player.stagesWon}">4</td>
+                            <td class="col-num col-optional" th:text="${player.stagesPerfect}">4</td>
+                            <td class="col-optional">
+                                <span class="stage-chips">
+                                    <span th:each="stage : ${player.stagePoints}" class="stage-chip"
+                                          th:classappend="${stage.counted} ? 'counted'"
+                                          th:text="${stage.points}">12</span>
+                                </span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Metagame -->
+            <section class="preview-card" th:unless="${#lists.isEmpty(standings.metagame)}">
+                <div class="preview-header">
+                    <h2 class="preview-title">Decks m&aacute;s jugados</h2>
+                    <span class="standings-count" th:text="|${#lists.size(standings.metagame)} arquetipos|">37 arquetipos</span>
+                </div>
+                <!-- Every archetype gets a slice and a legend row; hovering one
+                     highlights the other (see the script at the end). -->
+                <figure class="metagame-pie" th:with="slices=${standings.metagamePie()}">
+                    <div class="metagame-pie-chart-wrap">
+                        <svg class="metagame-pie-chart" viewBox="0 0 200 200" role="img"
+                             th:attr="aria-label=|Reparto de los ${#lists.size(slices)} arquetipos sobre ${standings.totalDeckUsage()} decks jugados|">
+                            <g th:each="slice : ${slices}" class="pie-slice" th:attr="data-index=${slice.index}">
+                                <title th:text="|${slice.deck.name}: ${slice.deck.usageCount} (${#numbers.formatDecimal(slice.percent, 1, 1, 'COMMA')}%)|">Deck</title>
+                                <path th:each="band : ${slice.bands}" th:attr="d=${band.path}" th:style="|fill: ${band.color}|"></path>
+                            </g>
+                            <text x="100" y="98" class="pie-total" th:text="${standings.totalDeckUsage()}">188</text>
+                            <text x="100" y="118" class="pie-total-label">decks jugados</text>
+                        </svg>
+                    </div>
+                    <figcaption class="pie-legend-wrap">
+                        <table class="pie-legend">
+                            <thead>
+                            <tr>
+                                <th scope="col">Arquetipo</th>
+                                <th scope="col" class="col-num">Veces</th>
+                                <th scope="col" class="col-num">%</th>
+                                <th scope="col" class="col-num" title="Puntos promedio por ronda">Pts/ronda</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="slice : ${slices}" class="pie-row" th:attr="data-index=${slice.index}">
+                                <td class="pie-legend-name">
+                                    <span class="pie-mana">
+                                        <th:block th:each="color : ${slice.deck.colors}">
+                                            <span th:replace="~{fragments/icons :: mana(${color})}"></span>
+                                        </th:block>
+                                        <span th:if="${#lists.isEmpty(slice.deck.colors)}" class="pie-swatch-none"
+                                              title="Colores desconocidos"></span>
+                                    </span>
+                                    <span th:text="${slice.deck.name}">Mono Red Rally</span>
+                                </td>
+                                <td class="col-num" th:text="${slice.deck.usageCount}">17</td>
+                                <td class="col-num" th:text="${#numbers.formatDecimal(slice.percent, 1, 1, 'COMMA')}">9,0</td>
+                                <td class="col-num" th:text="${#numbers.formatDecimal(slice.deck.pointsPerRound, 1, 2, 'COMMA')}">1,51</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </figcaption>
+                </figure>
+            </section>
+        </th:block>
+
         <p class="clasificacion-fallback">
-            &iquest;No carga?
-            <a th:href="${standingsUrl}" target="_blank" rel="noopener">Abrila en otra pesta&ntilde;a</a>
+            Datos de la
+            <a th:href="${lpiUrl}" target="_blank" rel="noopener">Lega Pauper Italia</a>.
         </p>
 
         <a class="back-home" th:href="@{/}">&larr; Volver al inicio</a>
@@ -31,6 +174,23 @@
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+    // Links each slice of the archetype pie with its legend row: hovering
+    // (or focusing) either highlights both and dims the rest.
+    document.querySelectorAll('.metagame-pie').forEach(function (pie) {
+        function highlight(index) {
+            pie.classList.toggle('highlighting', index !== null);
+            pie.querySelectorAll('[data-index]').forEach(function (el) {
+                el.classList.toggle('highlighted', el.dataset.index === index);
+            });
+        }
+        pie.querySelectorAll('[data-index]').forEach(function (el) {
+            el.addEventListener('mouseenter', function () { highlight(el.dataset.index); });
+            el.addEventListener('mouseleave', function () { highlight(null); });
+        });
+    });
+</script>
 
 </body>
 </html>
