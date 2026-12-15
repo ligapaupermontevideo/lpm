@@ -56,23 +56,14 @@
                 </div>
             </section>
 
-            <!-- Podium -->
-            <section class="podium" th:unless="${#lists.isEmpty(standings.ranking)}" aria-label="Podio">
-                <article th:each="player : ${standings.podium()}" class="podium-card"
-                         th:classappend="|podium-${player.position}|">
-                    <span class="podium-place" th:text="|${player.position}°|">1°</span>
-                    <h3 class="podium-name" th:text="${player.name}">Jugador</h3>
-                    <p class="podium-points"><strong th:text="${player.totalPoints}">54</strong> pts</p>
-                    <p class="podium-meta"
-                       th:text="|${player.stagesPlayed} ${player.stagesPlayed == 1 ? 'fecha' : 'fechas'} · ${player.stagesWon} ${player.stagesWon == 1 ? 'ganada' : 'ganadas'}|">11 fechas · 4 ganadas</p>
-                </article>
-            </section>
-
             <!-- Full ranking -->
             <section class="preview-card">
                 <div class="preview-header">
                     <h2 class="preview-title">Clasificaci&oacute;n</h2>
-                    <span class="standings-count" th:text="|${#lists.size(standings.ranking)} jugadores|">57 jugadores</span>
+                    <span class="standings-count">
+                        <span th:unless="${#lists.isEmpty(standings.ranking)}" class="top8-key">Top 8</span>
+                        <span th:text="|${#lists.size(standings.ranking)} jugadores|">57 jugadores</span>
+                    </span>
                 </div>
 
                 <p th:if="${#lists.isEmpty(standings.ranking)}" class="standings-empty">Todav&iacute;a no hay resultados en esta temporada.</p>
@@ -91,7 +82,7 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="player : ${standings.ranking}" th:classappend="${player.position <= 3} ? 'top-row'">
+                        <tr th:each="player : ${standings.ranking}" th:classappend="${player.position <= 8} ? 'top8-row'">
                             <td class="col-pos" th:text="${player.position}">1</td>
                             <td class="col-name" th:text="${player.name}">Jugador</td>
                             <td class="col-num col-points" th:text="${player.totalPoints}">54</td>

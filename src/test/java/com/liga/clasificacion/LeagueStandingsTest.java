@@ -70,6 +70,19 @@ class LeagueStandingsTest {
     }
 
     @Test
+    void topListsTheFirstNOfTheRanking() {
+        List<LeagueStandings.Player> ranking = java.util.stream.IntStream.rangeClosed(1, 10)
+                .mapToObj(i -> new LeagueStandings.Player(i, "P" + i, 100 - i, 1, 0, 0, List.of()))
+                .toList();
+        LeagueStandings standings = new LeagueStandings(withMetagame(List.of()).season(), ranking, List.of());
+
+        assertThat(standings.top(8)).extracting(LeagueStandings.Player::position).containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+
+        LeagueStandings small = new LeagueStandings(standings.season(), ranking.subList(0, 2), List.of());
+        assertThat(small.top(8)).extracting(LeagueStandings.Player::position).containsExactly(1, 2);
+    }
+
+    @Test
     void pieIsEmptyWithoutData() {
         assertThat(withMetagame(List.of()).metagamePie()).isEmpty();
     }

@@ -194,7 +194,7 @@ class LeagueStandingsServiceTest {
                 List.of("R"), List.of("U", "B"), List.of(), List.of());
         assertThat(standings.topDecks(2)).hasSize(2);
         assertThat(standings.maxUsageRate()).isEqualTo(9.04);
-        assertThat(standings.podium()).hasSize(2);
+        assertThat(standings.top(8)).hasSize(2);
     }
 
     @Test
@@ -212,6 +212,30 @@ class LeagueStandingsServiceTest {
         assertThat(LeagueStandingsService.wubrg("G,U")).containsExactly("U", "G");
         assertThat(LeagueStandingsService.wubrg("W,U,B,R,G")).containsExactly("W", "U", "B", "R", "G");
         assertThat(LeagueStandingsService.wubrg("")).isEmpty();
+    }
+
+    @Test
+    void currentIfLoadedNeverWaitsAndRefreshesInTheBackground() throws IOException {
+        apiAnswers();
+        Instant start = montevideoNoon(LocalDate.of(2026, 12, 15));
+        MutableClock clock = new MutableClock(start);
+        LeagueStandingsService service = new LeagueStandingsService(api, clock, 179);
+        List<Runnable> background = new java.util.ArrayList<>();
+        service.refreshExecutor = background::add;
+
+        // Nothing cached yet: returns at once, and queues a load.
+        assertThat(service.currentIfLoaded()).isEmpty();
+        assertThat(background).hasSize(1);
+        verify(api, times(0)).get("/seasons/259/ranking");
+
+        background.remove(0).run();
+        assertThat(service.currentIfLoaded()).hasValueSatisfying(s -> assertThat(s.season().id()).isEqualTo(259));
+        assertThat(background).isEmpty();
+
+        // Stale: still answers with the cached result, and refreshes it.
+        clock.now = start.plusSeconds(11 * 60);
+        assertThat(service.currentIfLoaded()).isPresent();
+        assertThat(background).hasSize(1);
     }
 
     @Test

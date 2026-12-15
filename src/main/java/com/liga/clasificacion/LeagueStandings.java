@@ -12,8 +12,9 @@ import java.util.Map;
  */
 public record LeagueStandings(Season season, List<Player> ranking, List<MetagameDeck> metagame) {
 
-    public List<Player> podium() {
-        return ranking.subList(0, Math.min(3, ranking.size()));
+    /** The first {@code n} of the ranking (the home page's Top 8). */
+    public List<Player> top(int n) {
+        return ranking.subList(0, Math.min(n, ranking.size()));
     }
 
     /** The most played decks, with the share of the most played one as the 100% bar. */
