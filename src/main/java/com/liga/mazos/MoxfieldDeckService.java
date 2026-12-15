@@ -169,7 +169,9 @@ public class MoxfieldDeckService {
                     entry.path("name").asText(),
                     entry.path("format").asText(),
                     entry.path("publicUrl").asText(),
-                    colors));
+                    colors,
+                    entry.hasNonNull("mainCardId") ? entry.path("mainCardId").asText() : null,
+                    entry.path("mainCardIdIsCardFace").asBoolean(false)));
         }
         return decks;
     }

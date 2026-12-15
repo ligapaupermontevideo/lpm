@@ -3,11 +3,12 @@ package com.liga.shared;
 import java.util.List;
 
 /**
- * A section of the site linked from the home page.
+ * A section of the site linked from the navigation bar (see
+ * {@link NavigationAdvice}).
  * <p>
  * To add a new section, add an entry to {@link #ALL} and point its
  * {@code url} at the new controller's mapping — no other wiring is needed
- * for it to show up on the home page.
+ * for it to show up in the navigation bar.
  * <p>
  * {@code icon} is a key into the inline SVG icons defined in
  * {@code templates/fragments/icons.html} (e.g. {@code "calendar"}), not an

@@ -2,8 +2,12 @@ package com.liga.shared;
 
 import com.liga.calendario.CalendarEvent;
 import com.liga.calendario.DateOption;
+import com.liga.calendario.EventSignup;
+import com.liga.calendario.EventSignupStore;
 import com.liga.calendario.GoogleCalendarService;
 import com.liga.calendario.RegistrableDatesService;
+import com.liga.mazos.Deck;
+import com.liga.mazos.MoxfieldDeckService;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.ui.Model;
@@ -26,52 +30,66 @@ class HomeControllerTest {
     private static final ZoneId ZONE = ZoneId.of("America/Montevideo");
 
     private final GoogleCalendarService calendarService = mock(GoogleCalendarService.class);
+    private final MoxfieldDeckService deckService = mock(MoxfieldDeckService.class);
+    private final EventSignupStore signupStore = new EventSignupStore();
 
     private HomeController controller(SectionProperties properties) {
         Clock clock = Clock.fixed(LocalDate.of(2026, 10, 1).atStartOfDay(ZONE).toInstant(), ZONE);
-        return new HomeController(new SectionAccess(properties), new RegistrableDatesService(calendarService, clock));
+        return new HomeController(new SectionAccess(properties),
+                new RegistrableDatesService(calendarService, clock), signupStore, deckService);
+    }
+
+    private static CalendarEvent event(String id, String title, LocalDate date) {
+        return new CalendarEvent(id, title, null, "El Local",
+                date.atTime(19, 30), date.atTime(23, 0), false);
+    }
+
+    private static Deck deck(String name, String mainCardId) {
+        return new Deck(name, name, "pauper", "https://moxfield.com/decks/" + name, List.of("U"), mainCardId, false);
     }
 
     @Test
-    void homeListsAllSectionsWhenNoneAreDisabled() {
-        when(calendarService.getEvents(any(), any())).thenReturn(List.of());
+    void homeShowsTheNearestRegistrableDateWithItsTimeAndSignups() {
+        LocalDate nearestDate = LocalDate.of(2026, 10, 8);
+        CalendarEvent nearest = event("1", "Fecha Oficial", nearestDate);
+        CalendarEvent later = event("2", "Fecha Oficial", LocalDate.of(2026, 10, 9));
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(later, nearest));
+        signupStore.signUp(new EventSignup("12345672", "Juan Perez", nearestDate, "Fecha Oficial", LocalDateTime.now()));
         Model model = new ConcurrentModel();
 
         String view = controller(new SectionProperties()).home(model);
 
         assertThat(view).isEqualTo("home");
-        assertThat(model.getAttribute("sections")).isEqualTo(Section.ALL);
+        assertThat(((DateOption) model.getAttribute("nextDate")).value()).isEqualTo(nearestDate);
+        assertThat(model.getAttribute("nextEvent")).isSameAs(nearest);
+        assertThat(model.getAttribute("nextTime")).isEqualTo("19:30");
+        assertThat(model.getAttribute("nextSignups")).isEqualTo(1L);
     }
 
     @Test
-    void homeOmitsDisabledSections() {
-        when(calendarService.getEvents(any(), any())).thenReturn(List.of());
-        SectionProperties properties = new SectionProperties();
-        properties.setEnabled(Map.of("merchandising", false));
-        Model model = new ConcurrentModel();
-
-        controller(properties).home(model);
-
-        @SuppressWarnings("unchecked")
-        List<Section> sections = (List<Section>) model.getAttribute("sections");
-        assertThat(sections).extracting(Section::url).doesNotContain("/merchandising");
-    }
-
-    @Test
-    void homeShowsTheNearestRegistrableDateWithItsTime() {
-        CalendarEvent later = new CalendarEvent("2", "Fecha Oficial", null, "El Local",
-                LocalDateTime.of(2026, 10, 9, 19, 30), LocalDateTime.of(2026, 10, 9, 23, 0), false);
-        CalendarEvent nearest = new CalendarEvent("1", "Fecha Oficial", null, "El Local",
-                LocalDateTime.of(2026, 10, 8, 19, 30), LocalDateTime.of(2026, 10, 8, 23, 0), false);
-        when(calendarService.getEvents(any(), any())).thenReturn(List.of(later, nearest));
+    void upcomingDatesListTheDatesAfterTheHeroOneWithTheirStatus() {
+        // Oct 5-11 is the registrable week; Oct 13 is the following week, so not open yet.
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(
+                event("1", "Fecha Oficial", LocalDate.of(2026, 10, 8)),
+                event("2", "Fecha Oficial [nodecks]", LocalDate.of(2026, 10, 9)),
+                event("3", "Fecha Oficial", LocalDate.of(2026, 10, 13)),
+                event("4", "Fecha Oficial", LocalDate.of(2026, 10, 15)),
+                event("5", "Fecha Oficial", LocalDate.of(2026, 10, 20))));
         Model model = new ConcurrentModel();
 
         controller(new SectionProperties()).home(model);
 
-        assertThat(model.getAttribute("calendarEnabled")).isEqualTo(true);
-        assertThat(((DateOption) model.getAttribute("nextDate")).value()).isEqualTo(LocalDate.of(2026, 10, 8));
-        assertThat(model.getAttribute("nextEvent")).isSameAs(nearest);
-        assertThat(model.getAttribute("nextTime")).isEqualTo("19:30");
+        @SuppressWarnings("unchecked")
+        List<HomeController.UpcomingDateView> upcoming =
+                (List<HomeController.UpcomingDateView>) model.getAttribute("upcomingDates");
+        assertThat(upcoming).hasSize(3);
+        assertThat(upcoming).extracting(HomeController.UpcomingDateView::label)
+                .containsExactly("Viernes 9 de octubre", "Martes 13 de octubre", "Jueves 15 de octubre");
+        assertThat(upcoming).extracting(HomeController.UpcomingDateView::registrable)
+                .containsExactly(true, false, false);
+        assertThat(upcoming).extracting(HomeController.UpcomingDateView::noDecks)
+                .containsExactly(true, false, false);
+        assertThat(upcoming.get(0).title()).isEqualTo("Fecha Oficial");
     }
 
     @Test
@@ -83,6 +101,7 @@ class HomeControllerTest {
 
         assertThat(model.getAttribute("calendarEnabled")).isEqualTo(true);
         assertThat(model.containsAttribute("nextDate")).isFalse();
+        assertThat((List<?>) model.getAttribute("upcomingDates")).isEmpty();
     }
 
     @Test
@@ -95,6 +114,36 @@ class HomeControllerTest {
 
         assertThat(model.getAttribute("calendarEnabled")).isEqualTo(false);
         assertThat(model.containsAttribute("nextDate")).isFalse();
+        assertThat(model.containsAttribute("upcomingDates")).isFalse();
         verifyNoInteractions(calendarService);
+    }
+
+    @Test
+    void deckPreviewShowsTheCountAndPrefersDecksWithCardArt() {
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of());
+        when(deckService.getDecks()).thenReturn(List.of(
+                deck("A", null), deck("B", "b1"), deck("C", "c1"), deck("D", null), deck("E", "e1"), deck("F", null)));
+        Model model = new ConcurrentModel();
+
+        controller(new SectionProperties()).home(model);
+
+        assertThat(model.getAttribute("deckCount")).isEqualTo(6);
+        @SuppressWarnings("unchecked")
+        List<Deck> preview = (List<Deck>) model.getAttribute("previewDecks");
+        assertThat(preview).extracting(Deck::name).containsExactly("B", "C", "E", "A");
+    }
+
+    @Test
+    void homeSkipsTheDecksWhenTheirSectionIsDisabled() {
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of());
+        SectionProperties properties = new SectionProperties();
+        properties.setEnabled(Map.of("mazos", false));
+        Model model = new ConcurrentModel();
+
+        controller(properties).home(model);
+
+        assertThat(model.getAttribute("decksEnabled")).isEqualTo(false);
+        assertThat(model.containsAttribute("previewDecks")).isFalse();
+        verifyNoInteractions(deckService);
     }
 }
