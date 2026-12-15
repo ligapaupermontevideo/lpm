@@ -27,32 +27,33 @@
             No se pudo cargar la lista de decks en este momento. Volve a intentar mas tarde.
         </div>
 
-        <div th:unless="${#lists.isEmpty(decks)}" class="deck-list">
-            <ul>
-                <li th:each="deck : ${decks}" class="deck-row">
-                    <div class="deck-row-info">
-                        <a class="deck-name-link" th:href="${deck.url}" target="_blank" rel="noopener"
-                           th:title="|Ver ${deck.name} en Moxfield (se abre en otra pestaña)|">
-                            <span th:text="${deck.name}">Deck</span>
-                            <span th:replace="~{fragments/icons :: icon('external-link')}"></span>
-                        </a>
-                        <span class="deck-colors">
-                            <th:block th:each="color : ${deck.colors}">
-                                <span th:replace="~{fragments/icons :: mana(${color})}"></span>
-                            </th:block>
-                        </span>
-                    </div>
-                    <form method="post" th:action="@{/calendario/anotarse/deck/reservar}">
-                        <input type="hidden" name="nombre" th:value="${nombre}"/>
-                        <input type="hidden" name="cedula" th:value="${cedula}"/>
-                        <input type="hidden" name="fecha" th:value="${fecha}"/>
-                        <input type="hidden" name="deckId" th:value="${deck.id}"/>
-                        <button type="submit" class="btn-add deck-reserve-btn"
-                                th:disabled="${reservedDeckIds.contains(deck.id)}"
-                                th:text="${reservedDeckIds.contains(deck.id)} ? 'Reservado' : 'Reservar'">Reservar</button>
-                    </form>
-                </li>
-            </ul>
+        <div th:unless="${#lists.isEmpty(decks)}" class="deck-grid">
+            <div th:each="deck : ${decks}"
+                 th:with="reserved=${reservedDeckIds.contains(deck.id)}"
+                 class="deck-tile deck-tile-reservable"
+                 th:classappend="${(deck.artUrl() == null ? 'deck-tile-no-art' : '') + (reserved ? ' deck-tile-reserved' : '')}"
+                 th:style="${deck.artUrl() != null} ? |background-image: url('${deck.artUrl()}')|">
+                <a class="deck-tile-external" th:href="${deck.url}" target="_blank" rel="noopener"
+                   th:title="|Ver ${deck.name} en Moxfield (se abre en otra pestaña)|"
+                   th:attr="aria-label=|Ver ${deck.name} en Moxfield|">
+                    <span th:replace="~{fragments/icons :: icon('external-link')}"></span>
+                </a>
+                <span class="deck-tile-name" th:text="${deck.name}">Deck</span>
+                <span class="deck-colors">
+                    <th:block th:each="color : ${deck.colors}">
+                        <span th:replace="~{fragments/icons :: mana(${color})}"></span>
+                    </th:block>
+                </span>
+                <form method="post" th:action="@{/calendario/anotarse/deck/reservar}">
+                    <input type="hidden" name="nombre" th:value="${nombre}"/>
+                    <input type="hidden" name="cedula" th:value="${cedula}"/>
+                    <input type="hidden" name="fecha" th:value="${fecha}"/>
+                    <input type="hidden" name="deckId" th:value="${deck.id}"/>
+                    <button type="submit" class="deck-tile-reserve-btn"
+                            th:disabled="${reserved}"
+                            th:text="${reserved} ? 'Reservado' : 'Reservar'">Reservar</button>
+                </form>
+            </div>
         </div>
 
         <a class="back-home" th:href="@{/calendario/anotarse(fecha=${fecha})}">&larr; Volver</a>
