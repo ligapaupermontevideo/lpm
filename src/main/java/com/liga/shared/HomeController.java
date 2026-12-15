@@ -1,5 +1,6 @@
 package com.liga.shared;
 
+import com.liga.clasificacion.LeagueStandingsService;
 import com.liga.calendario.CalendarEvent;
 import com.liga.calendario.EventSignupStore;
 import com.liga.calendario.RegistrableDatesService;
@@ -18,8 +19,9 @@ import java.util.stream.Stream;
 
 /**
  * The home page: a hero with the next date open for sign-up, followed by
- * previews of the site's content (upcoming dates, the league's decks)
- * instead of plain links — the navigation bar already links every section.
+ * previews of the site's content (upcoming dates, the season's Top 3, the
+ * league's decks) instead of plain links — the navigation bar already
+ * links every section.
  */
 @Controller
 public class HomeController {
@@ -34,13 +36,16 @@ public class HomeController {
     private final RegistrableDatesService registrableDatesService;
     private final EventSignupStore signupStore;
     private final MoxfieldDeckService deckService;
+    private final LeagueStandingsService standingsService;
 
     public HomeController(SectionAccess sectionAccess, RegistrableDatesService registrableDatesService,
-                          EventSignupStore signupStore, MoxfieldDeckService deckService) {
+                          EventSignupStore signupStore, MoxfieldDeckService deckService,
+                          LeagueStandingsService standingsService) {
         this.sectionAccess = sectionAccess;
         this.registrableDatesService = registrableDatesService;
         this.signupStore = signupStore;
         this.deckService = deckService;
+        this.standingsService = standingsService;
     }
 
     /** One row of the "Próximas fechas" preview. */
@@ -53,6 +58,14 @@ public class HomeController {
         model.addAttribute("calendarEnabled", calendarEnabled);
         if (calendarEnabled) {
             addCalendar(model);
+        }
+
+        // Only from what's already cached: the home page never waits on the
+        // standings API (see LeagueStandingsService#currentIfLoaded).
+        if (sectionAccess.isFeatureEnabled("clasificacion")) {
+            standingsService.currentIfLoaded()
+                    .filter(standings -> !standings.ranking().isEmpty())
+                    .ifPresent(standings -> model.addAttribute("standings", standings));
         }
 
         boolean decksEnabled = sectionAccess.isFeatureEnabled("mazos");

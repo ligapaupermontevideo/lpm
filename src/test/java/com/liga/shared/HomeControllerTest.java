@@ -1,5 +1,7 @@
 package com.liga.shared;
 
+import com.liga.clasificacion.LeagueStandings;
+import com.liga.clasificacion.LeagueStandingsService;
 import com.liga.calendario.CalendarEvent;
 import com.liga.calendario.DateOption;
 import com.liga.calendario.EventSignup;
@@ -32,11 +34,12 @@ class HomeControllerTest {
     private final GoogleCalendarService calendarService = mock(GoogleCalendarService.class);
     private final MoxfieldDeckService deckService = mock(MoxfieldDeckService.class);
     private final EventSignupStore signupStore = new EventSignupStore();
+    private final LeagueStandingsService standingsService = mock(LeagueStandingsService.class);
 
     private HomeController controller(SectionProperties properties) {
         Clock clock = Clock.fixed(LocalDate.of(2026, 10, 1).atStartOfDay(ZONE).toInstant(), ZONE);
         return new HomeController(new SectionAccess(properties),
-                new RegistrableDatesService(calendarService, clock), signupStore, deckService);
+                new RegistrableDatesService(calendarService, clock), signupStore, deckService, standingsService);
     }
 
     private static CalendarEvent event(String id, String title, LocalDate date) {
@@ -145,5 +148,51 @@ class HomeControllerTest {
         assertThat(model.getAttribute("decksEnabled")).isEqualTo(false);
         assertThat(model.containsAttribute("previewDecks")).isFalse();
         verifyNoInteractions(deckService);
+    }
+
+    private static LeagueStandings standings(List<LeagueStandings.Player> ranking) {
+        return new LeagueStandings(
+                new LeagueStandings.Season(259, "Temporada Primavera 26", LocalDate.of(2026, 10, 19),
+                        LocalDate.of(2026, 11, 30), 18, 18, 5, 10.4, true),
+                ranking, List.of());
+    }
+
+    @Test
+    void homeShowsTheSeasonsTopThreeWhenAlreadyLoaded() {
+        LeagueStandings standings = standings(List.of(
+                new LeagueStandings.Player(1, "Joaquin Fuentes", 54, 11, 4, 4, List.of())));
+        when(standingsService.currentIfLoaded()).thenReturn(java.util.Optional.of(standings));
+        Model model = new ConcurrentModel();
+
+        controller(new SectionProperties()).home(model);
+
+        assertThat(model.getAttribute("standings")).isSameAs(standings);
+    }
+
+    @Test
+    void homeHasNoTopThreeWithoutResultsOrWhileStillLoading() {
+        when(standingsService.currentIfLoaded())
+                .thenReturn(java.util.Optional.of(standings(List.of())))
+                .thenReturn(java.util.Optional.empty());
+
+        Model noResults = new ConcurrentModel();
+        controller(new SectionProperties()).home(noResults);
+        Model loading = new ConcurrentModel();
+        controller(new SectionProperties()).home(loading);
+
+        assertThat(noResults.containsAttribute("standings")).isFalse();
+        assertThat(loading.containsAttribute("standings")).isFalse();
+    }
+
+    @Test
+    void homeHasNoTopThreeWhenTheClasificacionSectionIsOff() {
+        SectionProperties properties = new SectionProperties();
+        properties.setEnabled(java.util.Map.of("clasificacion", false));
+        Model model = new ConcurrentModel();
+
+        controller(properties).home(model);
+
+        assertThat(model.containsAttribute("standings")).isFalse();
+        org.mockito.Mockito.verifyNoInteractions(standingsService);
     }
 }

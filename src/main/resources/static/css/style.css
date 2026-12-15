@@ -348,6 +348,67 @@ header {
     text-decoration: underline;
 }
 
+.preview-subtitle {
+    margin-top: 0.15rem;
+    font-size: 0.82rem;
+    color: var(--color-text-secondary);
+}
+
+/* The home page's Top 8, filled column by column (1-4 left, 5-8 right)
+   so it reads like a ranking. */
+.top-list {
+    list-style: none;
+    margin-top: 0.6rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto);
+    grid-auto-flow: column;
+    gap: 0.4rem 1.2rem;
+}
+
+.top-list li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.6rem 0.2rem;
+    border-bottom: 1px solid var(--color-accent-tint);
+    font-size: 0.9rem;
+}
+
+.top-list-pos {
+    width: 1.2rem;
+    font-weight: 700;
+    color: var(--color-accent-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.top-list-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--color-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.top-list-meta {
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.top-list-points {
+    color: var(--color-text-secondary);
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.top-list-points strong {
+    font-size: 0.95rem;
+    color: var(--color-accent-strong);
+}
+
 .upcoming-list {
     list-style: none;
 }
@@ -1062,85 +1123,31 @@ main {
     color: var(--color-surface);
 }
 
-.podium {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.9rem;
-    align-items: end;
-}
-
-.podium-card {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 14px;
-    box-shadow: var(--shadow-card);
-    padding: 1.1rem 1rem;
-    text-align: center;
-    min-width: 0;
-}
-
-/* 2nd - 1st - 3rd, like a real podium, with the winner raised. */
-.podium-1 {
-    order: 2;
-    padding-top: 1.6rem;
-    padding-bottom: 1.6rem;
-    border-color: var(--color-accent);
-    box-shadow: 0 8px 22px rgba(173, 70, 15, 0.18);
-}
-
-.podium-2 { order: 1; }
-.podium-3 { order: 3; }
-
-.podium-place {
+.standings-count {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 50%;
-    font-family: var(--font-display);
-    font-size: 1.05rem;
-    background: var(--color-accent-tint);
-    color: var(--color-accent-strong);
-}
-
-.podium-1 .podium-place {
-    background: var(--color-accent);
-    color: var(--color-surface);
-    width: 2.8rem;
-    height: 2.8rem;
-    font-size: 1.25rem;
-}
-
-.podium-name {
-    margin-top: 0.6rem;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--color-text);
-    overflow-wrap: anywhere;
-}
-
-.podium-points {
-    margin-top: 0.3rem;
-    color: var(--color-text-secondary);
-}
-
-.podium-points strong {
-    font-family: var(--font-display);
-    font-size: 1.6rem;
-    color: var(--color-accent-strong);
-}
-
-.podium-meta {
-    margin-top: 0.2rem;
-    font-size: 0.8rem;
-    color: var(--color-text-secondary);
-}
-
-.standings-count {
+    gap: 0.6rem;
     font-size: 0.85rem;
     color: var(--color-text-secondary);
     white-space: nowrap;
+}
+
+/* Key for the shaded Top 8 rows of the table. */
+.top8-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+    color: var(--color-accent-strong);
+}
+
+.top8-key::before {
+    content: "";
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 3px;
+    background: var(--color-accent-tint);
+    border: 1px solid var(--color-accent-tint-strong);
 }
 
 .standings-empty {
@@ -1206,8 +1213,22 @@ main {
     color: var(--color-accent-strong);
 }
 
-.standings-table .top-row .col-pos {
-    color: var(--color-accent);
+/* The Top 8 shaded, with a stronger line under the 8th as the cut. */
+.standings-table .top8-row td {
+    background: var(--color-accent-tint);
+    border-bottom-color: var(--color-accent-tint-strong);
+}
+
+.standings-table .top8-row:hover td {
+    background: var(--color-accent-tint-strong);
+}
+
+.standings-table .top8-row .col-pos {
+    color: var(--color-accent-strong);
+}
+
+.standings-table .top8-row:nth-child(8) td {
+    border-bottom: 2px solid var(--color-accent);
 }
 
 .stage-chips {
@@ -2059,29 +2080,11 @@ footer {
         padding: 1.1rem 1rem;
     }
 
-    .podium {
-        gap: 0.5rem;
-    }
-
-    .podium-card {
-        padding: 0.9rem 0.5rem;
-    }
-
-    .podium-1 {
-        padding-top: 1.2rem;
-        padding-bottom: 1.2rem;
-    }
-
-    .podium-name {
-        font-size: 0.85rem;
-    }
-
-    .podium-points strong {
-        font-size: 1.3rem;
-    }
-
-    .podium-meta {
-        font-size: 0.72rem;
+    .top-list {
+        grid-template-columns: 1fr;
+        grid-template-rows: none;
+        grid-auto-flow: row;
+        gap: 0;
     }
 
     .standings-table .col-optional {

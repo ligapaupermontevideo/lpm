@@ -9,6 +9,8 @@ import com.liga.clasificacion.LeagueStandings.StagePoints;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -25,6 +27,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Builds the league's current-season standings from the LPI MetaHub API:
@@ -51,6 +56,12 @@ public class LeagueStandingsService {
     private final Map<Long, Cached<LeagueStandings>> standingsCache = new HashMap<>();
     private Cached<List<SeasonOption>> seasonsCache;
     private Cached<Map<String, List<String>>> archetypeColorsCache;
+
+    private final AtomicBoolean refreshing = new AtomicBoolean();
+    Executor refreshExecutor = ForkJoinPool.commonPool();
+
+    @Value("${liga.lpi.warm-up:true}")
+    boolean warmUpOnStartup = true;
 
     public LeagueStandingsService(LpiApiClient api, Clock clock,
                                   @Value("${liga.lpi.league-id:179}") long leagueId) {
@@ -103,6 +114,51 @@ public class LeagueStandingsService {
      * when it's null. Empty when the season isn't one of this league's
      * started seasons, or when it could never be loaded.
      */
+    /**
+     * The current season's standings for the home page, without ever
+     * waiting on the API: whatever is already cached (even if a bit old),
+     * and a refresh in the background when it's missing or stale. So a slow
+     * or down API never slows the home page; at worst its Top 3 card is
+     * missing until the first load finishes.
+     */
+    public Optional<LeagueStandings> currentIfLoaded() {
+        Optional<LeagueStandings> cached;
+        boolean stale;
+        synchronized (this) {
+            Instant now = clock.instant();
+            Cached<LeagueStandings> current = seasonsCache == null || seasonsCache.value().isEmpty()
+                    ? null : standingsCache.get(seasonsCache.value().get(0).id());
+            cached = Optional.ofNullable(current).map(Cached::value);
+            stale = current == null || !fresh(current, now) || !fresh(seasonsCache, now);
+        }
+        if (stale) {
+            refreshInBackground();
+        }
+        return cached;
+    }
+
+    /** Loads the current season in the background, once at a time. */
+    public void refreshInBackground() {
+        if (refreshing.compareAndSet(false, true)) {
+            refreshExecutor.execute(() -> {
+                try {
+                    current();
+                } finally {
+                    refreshing.set(false);
+                }
+            });
+        }
+    }
+
+    // Loads the standings as soon as the app is up, so the home page's Top 3
+    // is there for the first visitors after a deploy. Off in tests.
+    @EventListener(ApplicationReadyEvent.class)
+    public void warmUp() {
+        if (warmUpOnStartup) {
+            refreshInBackground();
+        }
+    }
+
     public synchronized Optional<LeagueStandings> standings(Long seasonId) {
         List<SeasonOption> seasons = seasons();
         Optional<SeasonOption> season = seasonId == null

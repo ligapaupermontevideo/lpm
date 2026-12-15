@@ -81,6 +81,27 @@
             </ul>
         </section>
 
+        <section th:if="${standings != null}" class="preview-card"
+                 th:with="season=${standings.season}">
+            <div class="preview-header">
+                <div>
+                    <h2 class="preview-title">Top 8 de la temporada</h2>
+                    <p class="preview-subtitle"
+                       th:text="|${season.name}${season.finished ? ' · finalizada' : ' · en curso'}|">Temporada Primavera 26 · finalizada</p>
+                </div>
+                <a class="preview-link" th:href="@{/clasificacion}">Ver clasificación</a>
+            </div>
+            <ol class="top-list">
+                <li th:each="player : ${standings.top(8)}">
+                    <span class="top-list-pos" th:text="${player.position}">4</span>
+                    <span class="top-list-name" th:text="${player.name}">Jugador</span>
+                    <span class="top-list-meta"
+                          th:text="|${player.stagesPlayed} ${player.stagesPlayed == 1 ? 'fecha' : 'fechas'}|">7 fechas</span>
+                    <span class="top-list-points"><strong th:text="${player.totalPoints}">43</strong> pts</span>
+                </li>
+            </ol>
+        </section>
+
         <section th:if="${decksEnabled and deckCount > 0}" class="preview-card">
             <div class="preview-header">
                 <h2 class="preview-title" th:text="${deckCount} + ' decks para reservar'">36 decks para reservar</h2>
