@@ -15,7 +15,8 @@
 <th:block th:fragment="header(subtitle)">
 <header class="site-header">
     <a class="logo-link" th:href="@{/}" aria-label="Liga Pauper Montevideo">
-        <img class="logo" th:src="@{/img/logo.png}" alt="Liga Pauper Montevideo"/>
+        <img class="logo logo-light" th:src="@{/img/logo.png}" alt="Liga Pauper Montevideo"/>
+        <img class="logo logo-dark" th:src="@{/img/logo-dark.png}" alt="Liga Pauper Montevideo" loading="lazy"/>
     </a>
     <div class="header-content">
         <a class="site-title" th:href="@{/}">
@@ -23,11 +24,45 @@
         </a>
         <p class="subtitle" th:text="${subtitle}">Subtitulo</p>
     </div>
-    <a th:if="${cartEnabled}" class="cart-link" th:href="@{/carrito}" aria-label="Carrito de compras">
-        <span th:replace="~{fragments/icons :: icon('cart')}"></span>
-        <span th:if="${cartItemCount > 0}" class="cart-badge" th:text="${cartItemCount}">0</span>
-    </a>
+    <div class="header-actions">
+        <button type="button" class="theme-toggle" aria-label="Pasar a modo oscuro" title="Pasar a modo oscuro">
+            <span class="theme-icon-moon"><span th:replace="~{fragments/icons :: icon('moon')}"></span></span>
+            <span class="theme-icon-sun"><span th:replace="~{fragments/icons :: icon('sun')}"></span></span>
+        </button>
+        <a th:if="${cartEnabled}" class="cart-link" th:href="@{/carrito}" aria-label="Carrito de compras">
+            <span th:replace="~{fragments/icons :: icon('cart')}"></span>
+            <span th:if="${cartItemCount > 0}" class="cart-badge" th:text="${cartItemCount}">0</span>
+        </a>
+    </div>
 </header>
+<script>
+    // The header's sun/moon button: switches between light and dark and
+    // remembers the choice (read back by theme-init on every page).
+    (function () {
+        var root = document.documentElement;
+        var media = window.matchMedia('(prefers-color-scheme: dark)');
+        var button = document.querySelector('.theme-toggle');
+        function isDark() {
+            var theme = root.getAttribute('data-theme');
+            return theme ? theme === 'dark' : media.matches;
+        }
+        function describe() {
+            var label = isDark() ? 'Pasar a modo claro' : 'Pasar a modo oscuro';
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        }
+        button.addEventListener('click', function () {
+            var theme = isDark() ? 'light' : 'dark';
+            root.setAttribute('data-theme', theme);
+            try { localStorage.setItem('theme', theme); } catch (e) { /* private mode: just this page */ }
+            describe();
+        });
+        if (media.addEventListener) {
+            media.addEventListener('change', describe);
+        }
+        describe();
+    })();
+</script>
 <nav class="site-nav" aria-label="Secciones" th:if="${navSections != null}">
     <div class="site-nav-inner">
         <a th:href="@{/}"
@@ -44,6 +79,23 @@
     </div>
 </nav>
 </th:block>
+
+<!--
+  Goes in every page's <head>, before the stylesheet, so a theme picked with
+  the header's button applies before the first paint (no light flash on a
+  dark page). With nothing saved the page follows the device's setting.
+    <script th:replace="~{fragments/layout :: theme-init}"></script>
+-->
+<script th:fragment="theme-init">
+    (function () {
+        try {
+            var theme = localStorage.getItem('theme');
+            if (theme === 'dark' || theme === 'light') {
+                document.documentElement.setAttribute('data-theme', theme);
+            }
+        } catch (e) { /* no storage: follow the device */ }
+    })();
+</script>
 
 <footer th:fragment="footer">
     <p>Liga Pauper Montevideo &copy; 2026</p>
