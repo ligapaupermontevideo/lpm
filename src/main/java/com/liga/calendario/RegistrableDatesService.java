@@ -9,6 +9,7 @@ import java.time.LocalTime;
 import java.time.format.TextStyle;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -47,6 +48,35 @@ public class RegistrableDatesService {
     // CalendarEvent#isPinned) — those stay registrable no matter which week
     // it is.
     public Map<LocalDate, CalendarEvent> registrableEventsByDate() {
+        return registrableWindow(upcomingOfficialDates());
+    }
+
+    /**
+     * The registrable dates plus the next {@code limit} official dates
+     * overall (whether already open for sign-up or not yet), from a single
+     * calendar fetch — for the home page, which shows both.
+     */
+    public Overview overview(int limit) {
+        Map<LocalDate, CalendarEvent> upcoming = upcomingOfficialDates();
+        Map<LocalDate, CalendarEvent> registrable = registrableWindow(upcoming);
+        List<UpcomingDate> next = upcoming.entrySet().stream()
+                .limit(limit)
+                .map(entry -> new UpcomingDate(toDateOption(entry.getKey()), entry.getValue(),
+                        registrable.containsKey(entry.getKey())))
+                .toList();
+        return new Overview(registrable, next);
+    }
+
+    public record Overview(Map<LocalDate, CalendarEvent> registrable, List<UpcomingDate> upcoming) {
+    }
+
+    /** An upcoming official date and whether people can already sign up for it. */
+    public record UpcomingDate(DateOption date, CalendarEvent event, boolean registrable) {
+    }
+
+    // Every official date from now on (see the comment above
+    // registrableEventsByDate for what counts as official), sorted by date.
+    private Map<LocalDate, CalendarEvent> upcomingOfficialDates() {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate today = now.toLocalDate();
         LocalDate horizon = today.plusMonths(12);
@@ -58,7 +88,10 @@ public class RegistrableDatesService {
                 .filter(event -> event.getStartDate() != null && isRegistrable(event.getStartDate(), now))
                 .sorted(Comparator.comparing(CalendarEvent::getStartDate))
                 .forEach(event -> byDate.putIfAbsent(event.getStartDate(), event));
+        return byDate;
+    }
 
+    private Map<LocalDate, CalendarEvent> registrableWindow(Map<LocalDate, CalendarEvent> byDate) {
         if (byDate.isEmpty()) {
             return byDate;
         }

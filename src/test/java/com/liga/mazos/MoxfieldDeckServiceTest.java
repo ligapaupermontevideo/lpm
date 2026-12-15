@@ -72,6 +72,44 @@ class MoxfieldDeckServiceTest {
     }
 
     @Test
+    void parseDecksKeepsTheMainCardIdForTheDecksArt() throws Exception {
+        MoxfieldDeckService service = new MoxfieldDeckService();
+        String json = """
+                {"data": [
+                    {"publicId": "abc123", "name": "Esper Affinity", "format": "pauper",
+                     "publicUrl": "https://moxfield.com/decks/abc123", "visibility": "public",
+                     "colors": ["W", "U", "B"], "mainCardId": "kp3Z1"}
+                ]}
+                """;
+
+        Deck deck = service.parseDecks(json).get(0);
+
+        assertThat(deck.mainCardId()).isEqualTo("kp3Z1");
+        assertThat(deck.artUrl()).isEqualTo("https://assets.moxfield.net/cards/card-kp3Z1-art_crop.webp");
+    }
+
+    // A double-faced featured card's id is a face id, served from a
+    // different image path than card ids (and the same id can name an
+    // unrelated card there) — this is what showed the wrong art for
+    // Orzhov Blade.
+    @Test
+    void parseDecksUsesTheCardFaceArtWhenTheMainCardIsAFace() throws Exception {
+        MoxfieldDeckService service = new MoxfieldDeckService();
+        String json = """
+                {"data": [
+                    {"publicId": "abc123", "name": "Orzhov Blade", "format": "pauper",
+                     "publicUrl": "https://moxfield.com/decks/abc123", "visibility": "public",
+                     "colors": ["W", "B"], "mainCardId": "Y8qoO", "mainCardIdIsCardFace": true}
+                ]}
+                """;
+
+        Deck deck = service.parseDecks(json).get(0);
+
+        assertThat(deck.mainCardIsFace()).isTrue();
+        assertThat(deck.artUrl()).isEqualTo("https://assets.moxfield.net/cards/card-face-Y8qoO-art_crop.webp");
+    }
+
+    @Test
     void parseDecksMapsEveryField() throws Exception {
         MoxfieldDeckService service = new MoxfieldDeckService();
         String json = """

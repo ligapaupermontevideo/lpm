@@ -80,6 +80,11 @@ public class EventSignupStore {
         return signups.stream().anyMatch(existing -> existing.date().equals(date) && existing.cedula().equals(cedula));
     }
 
+    /** How many people are signed up for this date. */
+    public long countFor(LocalDate date) {
+        return signups.stream().filter(signup -> signup.date().equals(date)).count();
+    }
+
     public List<EventSignup> all() {
         return signups.stream()
                 .sorted(Comparator.comparing(EventSignup::date).thenComparing(EventSignup::createdAt))

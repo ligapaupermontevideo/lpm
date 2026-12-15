@@ -11,6 +11,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class EventSignupStoreTest {
 
+    @Test
+    void countForCountsOnlyThatDatesSignups() {
+        EventSignupStore store = new EventSignupStore();
+        LocalDate date = LocalDate.of(2026, 10, 15);
+        store.signUp(new EventSignup("12345672", "Juan Perez", date, "Fecha Oficial", LocalDateTime.now()));
+        store.signUp(new EventSignup("23456781", "Ana Gomez", date, "Fecha Oficial", LocalDateTime.now()));
+        store.signUp(new EventSignup("12345672", "Juan Perez", date.plusDays(1), "Fecha Oficial", LocalDateTime.now()));
+
+        assertThat(store.countFor(date)).isEqualTo(2);
+        assertThat(store.countFor(date.plusDays(2))).isZero();
+    }
+
     private final EventSignupStore store = new EventSignupStore();
     private final LocalDate date = LocalDate.of(2026, 11, 14);
     private final LocalDate otherDate = LocalDate.of(2026, 11, 21);

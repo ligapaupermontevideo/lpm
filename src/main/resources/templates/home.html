@@ -30,6 +30,10 @@
                     <span th:replace="~{fragments/icons :: icon('pin')}"></span>
                     <span th:text="${nextEvent.location}">Lugar</span>
                 </span>
+                <span th:if="${nextSignups > 0}">
+                    <span th:replace="~{fragments/icons :: icon('users')}"></span>
+                    <span th:text="${nextSignups == 1} ? '1 anotado' : ${nextSignups} + ' anotados'">12 anotados</span>
+                </span>
                 <span th:if="${nextEvent.noDecks}" class="home-hero-badge">Traé tu propio deck</span>
             </div>
             <div class="home-hero-actions">
@@ -54,18 +58,48 @@
         </th:block>
     </section>
 
-    <section class="home-section">
-        <h2 class="home-heading">Explorá la liga</h2>
-        <div class="section-grid">
-            <a th:each="section : ${sections}"
-               class="section-card"
-               th:href="@{${section.url}}">
-                <span th:replace="~{fragments/icons :: icon(${section.icon})}"></span>
-                <span class="section-name" th:text="${section.name}">Nombre</span>
-                <span class="section-desc" th:text="${section.description}">Descripcion</span>
-            </a>
-        </div>
-    </section>
+    <div class="home-previews">
+        <section th:if="${calendarEnabled and !#lists.isEmpty(upcomingDates)}" class="preview-card">
+            <div class="preview-header">
+                <h2 class="preview-title">Próximas fechas</h2>
+                <a class="preview-link" th:href="@{/calendario}">Ver calendario</a>
+            </div>
+            <ul class="upcoming-list">
+                <li th:each="date : ${upcomingDates}" class="upcoming-row">
+                    <div class="upcoming-info">
+                        <span class="upcoming-date" th:text="${date.label}">Jueves 18 de diciembre</span>
+                        <span class="upcoming-title" th:text="${date.title}">Fecha oficial</span>
+                    </div>
+                    <div class="upcoming-pills">
+                        <span th:if="${date.noDecks}" class="pill">Traé tu deck</span>
+                        <span th:if="${date.registrable and date.signups > 0}" class="pill pill-strong"
+                              th:text="${date.signups == 1} ? '1 anotado' : ${date.signups} + ' anotados'">12 anotados</span>
+                        <span th:if="${date.registrable and date.signups == 0}" class="pill pill-strong">Inscripción abierta</span>
+                        <span th:unless="${date.registrable}" class="pill">Abre pronto</span>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
+        <section th:if="${decksEnabled and deckCount > 0}" class="preview-card">
+            <div class="preview-header">
+                <h2 class="preview-title" th:text="${deckCount} + ' decks para reservar'">36 decks para reservar</h2>
+                <a class="preview-link" th:href="@{/mazos}">Ver todos los mazos</a>
+            </div>
+            <div class="deck-preview-grid">
+                <a th:each="deck : ${previewDecks}" class="deck-tile" th:href="@{/mazos}"
+                   th:classappend="${deck.artUrl() == null} ? 'deck-tile-no-art'"
+                   th:style="${deck.artUrl() != null} ? |background-image: url('${deck.artUrl()}')|">
+                    <span class="deck-tile-name" th:text="${deck.name}">Dimir Faeries</span>
+                    <span class="deck-colors">
+                        <th:block th:each="color : ${deck.colors}">
+                            <span th:replace="~{fragments/icons :: mana(${color})}"></span>
+                        </th:block>
+                    </span>
+                </a>
+            </div>
+        </section>
+    </div>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
