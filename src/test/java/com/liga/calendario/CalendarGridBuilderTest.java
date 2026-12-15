@@ -14,6 +14,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CalendarGridBuilderTest {
 
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 15);
+
     @Test
     void gridRangeAlwaysStartsOnMondayAndEndsOnSunday() {
         for (int m = 1; m <= 12; m++) {
@@ -31,7 +33,7 @@ class CalendarGridBuilderTest {
 
     @Test
     void buildMonthLabelIsCapitalizedSpanishMonthAndYear() {
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(YearMonth.of(2026, 10), List.of());
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(YearMonth.of(2026, 10), List.of(), TODAY);
 
         assertThat(month.getLabel()).isEqualTo("Octubre 2026");
     }
@@ -39,7 +41,7 @@ class CalendarGridBuilderTest {
     @Test
     void buildMonthProducesFullWeeksOfSevenDays() {
         YearMonth ym = YearMonth.of(2026, 10);
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of());
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(), TODAY);
 
         assertThat(month.getWeeks()).isNotEmpty();
         for (List<CalendarDay> week : month.getWeeks()) {
@@ -54,7 +56,7 @@ class CalendarGridBuilderTest {
         LocalDate first = ym.atDay(1);
         LocalDate last = ym.atEndOfMonth();
 
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of());
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(), TODAY);
 
         for (CalendarDay day : flatten(month)) {
             boolean expectedInMonth = !day.getDate().isBefore(first) && !day.getDate().isAfter(last);
@@ -72,17 +74,16 @@ class CalendarGridBuilderTest {
 
     @Test
     void buildMonthMarksOnlyTodayWhenPresentInTheGrid() {
-        YearMonth currentMonth = YearMonth.now();
-        LocalDate today = LocalDate.now();
+        YearMonth currentMonth = YearMonth.from(TODAY);
 
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(currentMonth, List.of());
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(currentMonth, List.of(), TODAY);
 
         List<CalendarDay> todays = flatten(month).stream().filter(CalendarDay::isToday).toList();
         assertThat(todays).hasSize(1);
-        assertThat(todays.get(0).getDate()).isEqualTo(today);
+        assertThat(todays.get(0).getDate()).isEqualTo(TODAY);
 
         // A month that can never contain "today" should mark nothing as today.
-        CalendarMonthView farFuture = CalendarGridBuilder.buildMonth(currentMonth.plusYears(5), List.of());
+        CalendarMonthView farFuture = CalendarGridBuilder.buildMonth(currentMonth.plusYears(5), List.of(), TODAY);
         assertThat(flatten(farFuture)).noneMatch(CalendarDay::isToday);
     }
 
@@ -92,7 +93,7 @@ class CalendarGridBuilderTest {
         CalendarEvent event = new CalendarEvent("1", "Fecha", null, null,
                 LocalDateTime.of(2026, 10, 15, 19, 30), LocalDateTime.of(2026, 10, 15, 23, 30), false);
 
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(event));
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(event), TODAY);
 
         for (CalendarDay day : flatten(month)) {
             if (day.getDate().equals(LocalDate.of(2026, 10, 15))) {
@@ -110,7 +111,7 @@ class CalendarGridBuilderTest {
         CalendarEvent event = new CalendarEvent("1", "Torneo largo", null, null,
                 LocalDateTime.of(2026, 10, 20, 0, 0), LocalDateTime.of(2026, 10, 23, 0, 0), true);
 
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(event));
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(event), TODAY);
 
         List<LocalDate> spanned = List.of(
                 LocalDate.of(2026, 10, 20), LocalDate.of(2026, 10, 21), LocalDate.of(2026, 10, 22));
@@ -130,7 +131,7 @@ class CalendarGridBuilderTest {
         CalendarEvent farAway = new CalendarEvent("1", "Otro mes", null, null,
                 LocalDateTime.of(2026, 1, 1, 0, 0), LocalDateTime.of(2026, 1, 2, 0, 0), true);
 
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(farAway));
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, List.of(farAway), TODAY);
 
         assertThat(flatten(month)).allMatch(day -> day.getEvents().isEmpty());
     }
@@ -143,7 +144,7 @@ class CalendarGridBuilderTest {
         CalendarEvent second = new CalendarEvent("2", "Torneo B", null, null,
                 LocalDateTime.of(2026, 10, 15, 19, 0), LocalDateTime.of(2026, 10, 15, 22, 0), false);
 
-        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, new ArrayList<>(List.of(first, second)));
+        CalendarMonthView month = CalendarGridBuilder.buildMonth(ym, new ArrayList<>(List.of(first, second)), TODAY);
 
         CalendarDay day15 = flatten(month).stream()
                 .filter(d -> d.getDate().equals(LocalDate.of(2026, 10, 15)))

@@ -52,9 +52,12 @@ public class CalendarController {
                          Model model) {
         sectionAccess.requireEnabled("/calendario");
 
+        // Montevideo's date (the clock bean), not the server's: Render runs
+        // on UTC, which is already the next day from 21:00 here.
+        LocalDate today = LocalDate.now(clock);
         YearMonth current = (year != null && month != null)
                 ? YearMonth.of(year, month)
-                : YearMonth.now();
+                : YearMonth.from(today);
 
         LocalDate[] range = CalendarGridBuilder.gridRange(current);
         List<CalendarEvent> events = calendarService.getEvents(range[0], range[1]);
@@ -62,7 +65,7 @@ public class CalendarController {
         YearMonth previous = current.minusMonths(1);
         YearMonth next = current.plusMonths(1);
 
-        CalendarMonthView monthView = CalendarGridBuilder.buildMonth(current, events);
+        CalendarMonthView monthView = CalendarGridBuilder.buildMonth(current, events, today);
 
         model.addAttribute("month", monthView);
         model.addAttribute("prevYear", previous.getYear());

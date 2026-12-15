@@ -40,15 +40,15 @@ class CalendarControllerTest {
     @Test
     void indexWithoutParamsUsesCurrentMonth() {
         when(calendarService.getEvents(any(), any())).thenReturn(List.of());
-        CalendarController controller = controller();
+        Clock clock = fixedClockAt(LocalDate.of(2026, 10, 15));
+        CalendarController controller = controller(clock);
         Model model = new ConcurrentModel();
 
         String view = controller.index(null, null, model);
 
-        YearMonth now = YearMonth.now();
+        YearMonth now = YearMonth.of(2026, 10);
         assertThat(view).isEqualTo("index");
-        assertThat(((CalendarMonthView) model.getAttribute("month")).getLabel())
-                .isEqualTo(CalendarGridBuilder.buildMonth(now, List.of()).getLabel());
+        assertThat(((CalendarMonthView) model.getAttribute("month")).getLabel()).isEqualTo("Octubre 2026");
         assertThat(model.getAttribute("prevYear")).isEqualTo(now.minusMonths(1).getYear());
         assertThat(model.getAttribute("prevMonth")).isEqualTo(now.minusMonths(1).getMonthValue());
         assertThat(model.getAttribute("nextYear")).isEqualTo(now.plusMonths(1).getYear());
@@ -389,6 +389,25 @@ class CalendarControllerTest {
                 .isInstanceOf(ResponseStatusException.class);
     }
 
+
+    // 22:00 on Oct 31 in Montevideo is already Nov 1 in UTC (Render's
+    // server time zone): the calendar must still open on October and mark
+    // Oct 31 as today.
+    @Test
+    void indexUsesMontevideosDateNotTheServersWhenItIsAlreadyTomorrowInUtc() {
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of());
+        ZoneId montevideo = ZoneId.of("America/Montevideo");
+        Clock clock = Clock.fixed(LocalDateTime.of(2026, 10, 31, 22, 0).atZone(montevideo).toInstant(), montevideo);
+        Model model = new ConcurrentModel();
+
+        controller(clock).index(null, null, model);
+
+        CalendarMonthView month = (CalendarMonthView) model.getAttribute("month");
+        assertThat(month.getLabel()).isEqualTo("Octubre 2026");
+        assertThat(month.getWeeks().stream().flatMap(List::stream).filter(CalendarDay::isToday))
+                .extracting(CalendarDay::getDate)
+                .containsExactly(LocalDate.of(2026, 10, 31));
+    }
 
     private CalendarController controller() {
         return controller(Clock.systemDefaultZone());
