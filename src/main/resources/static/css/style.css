@@ -920,73 +920,11 @@ main {
     color: var(--color-accent-strong);
 }
 
-.deck-list ul {
-    list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.deck-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.8rem;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    box-shadow: var(--shadow-card);
-    padding: 0.8rem 1rem;
-}
-
-.deck-row-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    min-width: 0;
-}
-
-.deck-name-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--color-text);
-    font-weight: 600;
-    text-decoration: none;
-    width: fit-content;
-}
-
-.deck-name-link:hover {
-    color: var(--color-accent);
-}
-
-/* Tells people the deck name opens Moxfield in another tab, not a plain
-   link within the site. */
-.deck-name-link .icon {
-    font-size: 0.75rem;
-    color: var(--color-text-tertiary);
-    flex-shrink: 0;
-}
-
 .deck-colors {
     display: flex;
     gap: 0.25rem;
 }
 
-.deck-reserve-btn {
-    display: inline-block;
-    flex-shrink: 0;
-    text-decoration: none;
-}
-
-.deck-reserve-btn:disabled {
-    background: var(--color-border);
-    color: var(--color-text-tertiary);
-    cursor: not-allowed;
-}
-
-/* Deck list page (mazos.html) — a card grid instead of the row list above,
-   so it doesn't read as the reservation flow with the button missing. */
 /* /mazos — the same art tiles as the home page's deck preview (.deck-tile). */
 .deck-grid {
     display: grid;
@@ -1009,6 +947,65 @@ main {
 /* Beats the generic `.deck-tile > *` (position: relative) rule. */
 .deck-tile > .deck-tile-external {
     position: absolute;
+    color: var(--color-surface);
+}
+
+/* Deck reservation page (anotarse-deck-reservar.html) — the same art tiles,
+   taller to fit a "Reservar" button. The button is the hero's white-on-art
+   style, so it stays readable over any illustration. */
+.deck-tile-reservable {
+    aspect-ratio: auto;
+    min-height: 13rem;
+}
+
+.deck-tile-reservable:hover {
+    transform: none;
+}
+
+.deck-tile-reservable form {
+    margin-top: 0.45rem;
+}
+
+.deck-tile-reserve-btn {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-accent-strong);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(12, 16, 30, 0.35);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.deck-tile-reserve-btn:hover {
+    background: var(--color-accent);
+    color: var(--color-surface);
+}
+
+.deck-tile-reserve-btn:focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+/* Already reserved by someone else for this date: dimmed art, and a button
+   that reads as unavailable but keeps legible white text. */
+.deck-tile-reserved {
+    filter: grayscale(0.85);
+}
+
+.deck-tile-reserved::before {
+    background: rgba(12, 16, 30, 0.7);
+}
+
+.deck-tile-reserve-btn:disabled {
+    background: rgba(12, 16, 30, 0.75);
+    color: var(--color-surface);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow: none;
+    cursor: not-allowed;
 }
 
 /* Standings page (clasificacion.html) */
