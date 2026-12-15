@@ -39,7 +39,7 @@
    otherwise just keeps the fallback for that view instead of jumping. */
 @font-face {
     font-family: 'Beleren';
-    src: url('/fonts/Beleren2016-Bold.ttf') format('truetype');
+    src: url('/fonts/Beleren2016-Bold.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
     font-display: optional;
@@ -47,7 +47,7 @@
 
 @font-face {
     font-family: 'Beleren Small Caps';
-    src: url('/fonts/Beleren2016SmallCaps-Bold.ttf') format('truetype');
+    src: url('/fonts/Beleren2016SmallCaps-Bold.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
     font-display: optional;
