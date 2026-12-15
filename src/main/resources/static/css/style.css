@@ -2384,3 +2384,133 @@ footer {
         gap: 0.6rem;
     }
 }
+
+/* Motion
+   Everything here is decoration: the content is in the page from the start
+   and only its entrance is animated, and nothing moves at all when the
+   device asks for reduced motion. */
+
+/* The angle the archetype pie is uncovered up to (see .metagame-pie-chart).
+   Registered so the browser can animate it smoothly. */
+@property --pie-sweep {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 360deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Page to page: the browser cross-fades the content (Chrome, Edge,
+       Safari; other browsers just navigate as before). The header and the
+       nav are named so they stay put instead of fading with the rest. */
+    @view-transition {
+        navigation: auto;
+    }
+
+    .site-header {
+        view-transition-name: site-header;
+    }
+
+    .site-nav {
+        view-transition-name: site-nav;
+    }
+
+    ::view-transition-group(*) {
+        animation-duration: 0.22s;
+    }
+
+    @keyframes rise-in {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes pie-sweep {
+        from {
+            --pie-sweep: 0deg;
+        }
+    }
+
+    /* Content rises in, one block after another: the page's sections, the
+       home cards, and the rows of each list (the first ones first, so the
+       standings show the Top 8 before the rest). "backwards" only holds the
+       starting frame during the delay; once done the animation leaves no
+       transform behind, so tooltips and sticky elements behave as before. */
+    main > *,
+    .standings-section > *,
+    .home-previews > *,
+    .upcoming-list > li,
+    .top-list > li,
+    .standings-table tbody > tr,
+    .calendar-grid-view > *,
+    .calendar-agenda > li,
+    .deck-grid > * {
+        --stagger: 0;
+        --stagger-base: 0ms;
+        animation: rise-in 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+        animation-delay: calc(var(--stagger-base) + var(--stagger) * 45ms);
+    }
+
+    /* Rows inside a card wait for the card to start showing. */
+    .upcoming-list > li,
+    .top-list > li,
+    .standings-table tbody > tr,
+    .deck-grid > * {
+        --stagger-base: 120ms;
+    }
+
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(2) { --stagger: 1; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(3) { --stagger: 2; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(4) { --stagger: 3; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(5) { --stagger: 4; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(6) { --stagger: 5; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(7) { --stagger: 6; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(8) { --stagger: 7; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(9) { --stagger: 8; }
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(10) { --stagger: 9; }
+    /* Past the tenth, the rest arrive together, so long lists don't drag. */
+    :is(main, .standings-section, .home-previews, .upcoming-list, .top-list,
+        .standings-table tbody, .calendar-grid-view, .calendar-agenda,
+        .deck-grid) > :nth-child(n+11) { --stagger: 10; }
+
+    /* The archetype pie draws itself clockwise from the top, the way its
+       slices are laid out, and its total appears once it has gone round. */
+    .metagame-pie-chart {
+        -webkit-mask-image: conic-gradient(#000 var(--pie-sweep), transparent 0);
+        mask-image: conic-gradient(#000 var(--pie-sweep), transparent 0);
+        animation: pie-sweep 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.2s backwards;
+    }
+
+    .pie-total,
+    .pie-total-label {
+        animation: fade-in 0.35s ease-out 1s backwards;
+    }
+}
