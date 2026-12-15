@@ -36,8 +36,13 @@ public final class CalendarGridBuilder {
         return new LocalDate[] { gridStart, gridEnd };
     }
 
-    public static CalendarMonthView buildMonth(YearMonth ym, List<CalendarEvent> events) {
-        LocalDate today = LocalDate.now();
+    /**
+     * {@code today} is passed in (from the app's Montevideo {@link java.time.Clock})
+     * rather than read here with {@code LocalDate.now()}, which uses the
+     * server's own time zone — UTC on Render, where from 21:00 in Montevideo
+     * it's already the next day, so the grid highlighted tomorrow as today.
+     */
+    public static CalendarMonthView buildMonth(YearMonth ym, List<CalendarEvent> events, LocalDate today) {
         Map<LocalDate, List<CalendarEvent>> eventsByDay = groupByDay(events);
 
         String monthName = ym.getMonth().getDisplayName(TextStyle.FULL, ES);
