@@ -38,11 +38,32 @@
             <form th:if="${!#lists.isEmpty(availableDates)}"
                   method="post" th:action="@{/calendario/anotarse}" class="reserva-form">
 
-                <label for="nombre">Nombre completo</label>
-                <input type="text" id="nombre" name="nombre" required/>
+                <!-- Two modes (see com.liga.shared.Player): signed in with
+                     Google, nothing to type; as a guest, name and cédula. -->
+                <div th:if="${currentUser}" class="signup-account">
+                    <img th:if="${currentUser.pictureUrl}" class="signup-account-avatar" th:src="${currentUser.pictureUrl}"
+                         alt="" referrerpolicy="no-referrer"/>
+                    <span th:unless="${currentUser.pictureUrl}" class="signup-account-avatar signup-account-initial"
+                          th:text="${currentUser.initial()}" aria-hidden="true">J</span>
+                    <p>
+                        Te anot&aacute;s como <strong th:text="${currentUser.name}">Nombre</strong>
+                        <span class="signup-account-email" th:text="${currentUser.email}">email</span>
+                    </p>
+                </div>
 
-                <label for="cedula">Cedula de identidad</label>
-                <input type="text" id="cedula" name="cedula" placeholder="1.234.567-8" required/>
+                <th:block th:unless="${currentUser}">
+                    <p th:if="${loginEnabled}" class="signup-login-hint">
+                        &iquest;Ten&eacute;s cuenta de Google?
+                        <a th:href="@{/entrar(volver=${loginReturnTo})}">Entr&aacute;</a>
+                        y anotate sin escribir tus datos.
+                    </p>
+
+                    <label for="nombre">Nombre completo</label>
+                    <input type="text" id="nombre" name="nombre" required/>
+
+                    <label for="cedula">Cedula de identidad</label>
+                    <input type="text" id="cedula" name="cedula" placeholder="1.234.567-8" required/>
+                </th:block>
 
                 <label for="fecha">Fecha</label>
                 <select id="fecha" name="fecha" required>

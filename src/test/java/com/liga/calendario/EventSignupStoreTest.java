@@ -1,8 +1,12 @@
 package com.liga.calendario;
 
+import com.liga.calendario.EventSignupStore.SignUpResult;
+import com.liga.shared.Player;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -118,5 +122,50 @@ class EventSignupStoreTest {
         reloaded.loadFromDisk();
 
         assertThat(reloaded.all()).containsExactlyElementsOf(persisted.all());
+    }
+
+    @Test
+    void aGoogleAccountIsOnePersonAndNeverMatchesAGuestCedula() {
+        Player guest = Player.guest("Juan Perez", "12345672");
+        Player account = new Player("Juan Perez", null, "12345672", "juan@example.com");
+
+        assertThat(store.signUp(EventSignup.of(guest, date, "Fecha Oficial", LocalDateTime.now()))).isEqualTo(SignUpResult.OK);
+        assertThat(store.signUp(EventSignup.of(account, date, "Fecha Oficial", LocalDateTime.now()))).isEqualTo(SignUpResult.OK);
+        assertThat(store.signUp(EventSignup.of(account, date, "Fecha Oficial", LocalDateTime.now())))
+                .isEqualTo(SignUpResult.ALREADY_SIGNED_UP);
+        assertThat(store.isSignedUp(account.key(), date)).isTrue();
+        assertThat(store.countFor(date)).isEqualTo(2);
+    }
+
+    @Test
+    void googleAccountSignupsSurviveBeingReloadedFromTheDataDir(@TempDir Path tempDir) throws IOException {
+        EventSignupStore persisted = new EventSignupStore();
+        persisted.dataDir = tempDir.toString();
+        persisted.loadFromDisk();
+        Player account = new Player("Juan Perez", null, "google-account-1", "juan@example.com");
+        persisted.signUp(EventSignup.of(account, date, "Fecha Oficial", LocalDateTime.of(2026, 10, 1, 10, 0)));
+
+        EventSignupStore reloaded = new EventSignupStore();
+        reloaded.dataDir = tempDir.toString();
+        reloaded.loadFromDisk();
+
+        assertThat(reloaded.all()).containsExactlyElementsOf(persisted.all());
+        assertThat(reloaded.isSignedUp(account.key(), date)).isTrue();
+        assertThat(Files.readString(tempDir.resolve("signups.json"))).doesNotContain("playerKey");
+    }
+
+    @Test
+    void signupsSavedBeforeGoogleSignInLoadAsGuests(@TempDir Path tempDir) throws IOException {
+        Files.writeString(tempDir.resolve("signups.json"), """
+                [{"cedula":"12345672","fullName":"Juan Perez","date":"2026-10-15",
+                  "eventTitle":"Fecha Oficial","createdAt":"2026-10-01T10:00:00"}]""");
+        EventSignupStore reloaded = new EventSignupStore();
+        reloaded.dataDir = tempDir.toString();
+        reloaded.loadFromDisk();
+
+        assertThat(reloaded.all()).containsExactly(
+                new EventSignup("12345672", "Juan Perez", LocalDate.of(2026, 10, 15), "Fecha Oficial",
+                        LocalDateTime.of(2026, 10, 1, 10, 0)));
+        assertThat(reloaded.isSignedUp("12345672", LocalDate.of(2026, 10, 15))).isTrue();
     }
 }

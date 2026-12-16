@@ -312,6 +312,15 @@ header {
     object-fit: cover;
 }
 
+/* The panel hangs below the header, over the sticky nav (z-index 20). Its
+   own z-index can't get it there: with view transitions on, the header's
+   view-transition-name makes it a stacking context of its own, painted
+   under the nav that follows it. So the whole header rises above the nav
+   while the menu is open. */
+.site-header:has(.account-menu[open]) {
+    z-index: 30;
+}
+
 .account-panel {
     position: absolute;
     top: calc(100% + 0.5rem);
@@ -1141,6 +1150,58 @@ main {
 .reserva-form .btn-add {
     margin-top: 1.2rem;
     align-self: flex-start;
+}
+
+/* Sign-up while signed in with Google: who they're signing up as, in
+   place of the name and cédula fields (see anotarse.html). */
+.signup-account {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-accent-tint);
+}
+
+.signup-account p {
+    margin: 0;
+    line-height: 1.35;
+}
+
+.signup-account-avatar {
+    flex: none;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.signup-account-initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-accent-fill);
+    color: var(--color-on-accent);
+    font-weight: 700;
+}
+
+.signup-account-email {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.signup-login-hint {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+}
+
+.signup-login-hint a {
+    color: var(--color-accent);
+    font-weight: 600;
 }
 
 .form-hint {

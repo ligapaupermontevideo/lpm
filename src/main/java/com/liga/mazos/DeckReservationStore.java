@@ -53,8 +53,9 @@ public class DeckReservationStore {
 
     /**
      * Atomically checks both uniqueness rules and records the reservation
-     * if they pass: one reservation per person per date, and one
-     * reservation per physical deck per date.
+     * if they pass: one reservation per person per date (a guest by cédula,
+     * a Google account by account — see {@link com.liga.shared.Player#key}),
+     * and one reservation per physical deck per date.
      */
     public ReserveResult reserve(DeckReservation reservation) {
         synchronized (lock) {
@@ -62,7 +63,7 @@ public class DeckReservationStore {
                 if (!existing.date().equals(reservation.date())) {
                     continue;
                 }
-                if (existing.cedula().equals(reservation.cedula())) {
+                if (existing.playerKey().equals(reservation.playerKey())) {
                     return ReserveResult.PERSON_ALREADY_RESERVED;
                 }
                 if (existing.deckId().equals(reservation.deckId())) {

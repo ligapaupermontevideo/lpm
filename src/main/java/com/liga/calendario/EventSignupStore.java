@@ -56,10 +56,13 @@ public class EventSignupStore {
         signups.addAll(fileStore.readAll());
     }
 
-    /** One sign-up per person per date. */
+    /**
+     * One sign-up per person per date: a guest by cédula, a Google account
+     * by account (see {@link com.liga.shared.Player#key}).
+     */
     public SignUpResult signUp(EventSignup signup) {
         synchronized (lock) {
-            if (isSignedUp(signup.cedula(), signup.date())) {
+            if (isSignedUp(signup.playerKey(), signup.date())) {
                 return SignUpResult.ALREADY_SIGNED_UP;
             }
             signups.add(signup);
@@ -71,13 +74,13 @@ public class EventSignupStore {
     }
 
     /**
-     * Read-only check for whether this person is already signed up for this
-     * date, without recording anything — lets a caller validate before
-     * committing to a longer flow (e.g. picking a deck to reserve) without
-     * a throwaway write.
+     * Read-only check for whether this person ({@link com.liga.shared.Player#key})
+     * is already signed up for this date, without recording anything — lets
+     * a caller validate before committing to a longer flow (e.g. picking a
+     * deck to reserve) without a throwaway write.
      */
-    public boolean isSignedUp(String cedula, LocalDate date) {
-        return signups.stream().anyMatch(existing -> existing.date().equals(date) && existing.cedula().equals(cedula));
+    public boolean isSignedUp(String playerKey, LocalDate date) {
+        return signups.stream().anyMatch(existing -> existing.date().equals(date) && existing.playerKey().equals(playerKey));
     }
 
     /** How many people are signed up for this date. */

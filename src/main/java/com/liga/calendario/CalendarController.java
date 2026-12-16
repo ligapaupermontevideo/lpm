@@ -112,15 +112,15 @@ public class CalendarController {
     // useful to show and just clutters old days.
     private Map<LocalDate, List<AttendeeInfo>> signupInfoByDate() {
         LocalDate today = LocalDate.now(clock);
-        Map<String, DeckReservation> reservationByCedulaAndDate = new LinkedHashMap<>();
+        Map<String, DeckReservation> reservationByPlayerAndDate = new LinkedHashMap<>();
         reservationStore.all().forEach(reservation ->
-                reservationByCedulaAndDate.put(reservation.cedula() + "|" + reservation.date(), reservation));
+                reservationByPlayerAndDate.put(reservation.playerKey() + "|" + reservation.date(), reservation));
 
         Map<LocalDate, List<AttendeeInfo>> byDate = new LinkedHashMap<>();
         signupStore.all().stream()
                 .filter(signup -> !signup.date().isBefore(today))
                 .forEach(signup -> {
-                    DeckReservation reservation = reservationByCedulaAndDate.get(signup.cedula() + "|" + signup.date());
+                    DeckReservation reservation = reservationByPlayerAndDate.get(signup.playerKey() + "|" + signup.date());
                     String deck = reservation != null ? reservation.deckName() : "Propio Deck";
                     List<String> deckColors = reservation != null ? colorsOf(reservation.deckId()) : List.of();
                     byDate.computeIfAbsent(signup.date(), d -> new ArrayList<>())
