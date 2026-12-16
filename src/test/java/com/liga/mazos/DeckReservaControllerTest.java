@@ -23,6 +23,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Set;
 
+import static com.liga.shared.TestGoogleUsers.googleUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -42,7 +43,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        String view = controller.deckList(fecha, model);
+        String view = controller.deckList(fecha, model, null);
 
         assertThat(view).isEqualTo("anotarse-deck-reservar");
         assertThat(model.getAttribute("nombre")).isEqualTo("Juan Perez");
@@ -58,7 +59,7 @@ class DeckReservaControllerTest {
         DeckReservaController controller = controller();
         Model model = new ConcurrentModel();
 
-        String view = controller.deckList(fecha, model);
+        String view = controller.deckList(fecha, model, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
     }
@@ -72,7 +73,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        String view = controller.deckList(fecha, model);
+        String view = controller.deckList(fecha, model, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
     }
@@ -86,7 +87,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        String view = controller.deckList(fecha, model);
+        String view = controller.deckList(fecha, model, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
     }
@@ -104,7 +105,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        controller.deckList(fecha, model);
+        controller.deckList(fecha, model, null);
 
         @SuppressWarnings("unchecked")
         Set<String> reservedDeckIds = (Set<String>) model.getAttribute("reservedDeckIds");
@@ -122,7 +123,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(reservationStore.all()).hasSize(1);
@@ -148,7 +149,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes);
+        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("confirmedDate")).isNotNull();
         assertThat(redirectAttributes.getFlashAttributes()).doesNotContainKey("whatsappUrl");
@@ -166,7 +167,7 @@ class DeckReservaControllerTest {
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes);
+        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
 
         // A failed attempt (deck taken) leaves them free to try again —
         // they must not already count as signed up.
@@ -185,7 +186,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isEqualTo("Ya estas anotado para esa fecha.");
@@ -198,7 +199,7 @@ class DeckReservaControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         Deck deck = DeckCatalog.ALL.get(0);
 
-        String view = controller.reserveDeck("  ", "12345672", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes);
+        String view = controller.reserveDeck("  ", "12345672", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=2026-10-15");
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
@@ -210,7 +211,7 @@ class DeckReservaControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         Deck deck = DeckCatalog.ALL.get(0);
 
-        controller.reserveDeck("Juan Perez", "1.234.567-9", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes);
+        controller.reserveDeck("Juan Perez", "1.234.567-9", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
     }
@@ -222,7 +223,7 @@ class DeckReservaControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         Deck deck = DeckCatalog.ALL.get(0);
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes);
+        controller.reserveDeck("Juan Perez", "1.234.567-2", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
     }
@@ -238,7 +239,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage"))
@@ -254,7 +255,7 @@ class DeckReservaControllerTest {
         DeckReservaController controller = controller(fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, "no-existe", redirectAttributes);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, "no-existe", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
@@ -274,7 +275,7 @@ class DeckReservaControllerTest {
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, otherDeck.id(), redirectAttributes);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, otherDeck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isEqualTo("Ya tenes una reserva para esa fecha.");
@@ -292,7 +293,7 @@ class DeckReservaControllerTest {
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage"))
@@ -300,6 +301,80 @@ class DeckReservaControllerTest {
         assertThat(reservationStore.all()).hasSize(1);
     }
 
+
+    @Test
+    void deckListForASignedInPlayerNeedsNoGuestDetails() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        DeckReservaController controller = controller(fixedClockAt(LocalDate.of(2026, 10, 1)));
+        Model model = new ConcurrentModel();
+
+        String view = controller.deckList(fecha, model, googleUser("account-1", "Ana Gomez", "ana@example.com"));
+
+        assertThat(view).isEqualTo("anotarse-deck-reservar");
+        assertThat(model.getAttribute("nombre")).isEqualTo("Ana Gomez");
+        assertThat(model.getAttribute("cedula")).isNull();
+    }
+
+    @Test
+    void aSignedInPlayerReservesADeckWithTheirGoogleAccount() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        EventSignupStore signupStore = new EventSignupStore();
+        DeckReservationStore reservationStore = new DeckReservationStore();
+        DeckReservaController controller = controllerWithStores(signupStore, reservationStore,
+                fixedClockAt(LocalDate.of(2026, 10, 1)));
+        Deck deck = DeckCatalog.ALL.get(0);
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        String view = controller.reserveDeck(null, null, fecha, deck.id(), redirectAttributes,
+                googleUser("account-1", "Ana Gomez", "ana@example.com"));
+
+        assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
+        assertThat(redirectAttributes.getFlashAttributes().get("confirmedDeck")).isEqualTo(deck.name());
+        assertThat(reservationStore.all()).singleElement().satisfies(reservation -> {
+            assertThat(reservation.fullName()).isEqualTo("Ana Gomez");
+            assertThat(reservation.cedula()).isNull();
+            assertThat(reservation.googleId()).isEqualTo("account-1");
+            assertThat(reservation.email()).isEqualTo("ana@example.com");
+        });
+        assertThat(signupStore.all()).singleElement()
+                .satisfies(signup -> assertThat(signup.googleId()).isEqualTo("account-1"));
+    }
+
+    @Test
+    void aGoogleAccountAndAGuestWithTheSameNameCanEachReserveADeck() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        DeckReservationStore reservationStore = new DeckReservationStore();
+        DeckReservaController controller = controllerWithStores(new EventSignupStore(), reservationStore,
+                fixedClockAt(LocalDate.of(2026, 10, 1)));
+
+        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, DeckCatalog.ALL.get(0).id(),
+                new RedirectAttributesModelMap(), null);
+        controller.reserveDeck(null, null, fecha, DeckCatalog.ALL.get(1).id(),
+                new RedirectAttributesModelMap(), googleUser("account-1", "Juan Perez", "juan@example.com"));
+
+        assertThat(reservationStore.all()).hasSize(2);
+    }
+
+    @Test
+    void aDeckTakenByASignedInPlayerSendsThemBackToTheListWithoutGuestDetails() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        Deck deck = DeckCatalog.ALL.get(0);
+        DeckReservationStore reservationStore = new DeckReservationStore();
+        reservationStore.reserve(new DeckReservation("41234563", "Otra Persona", deck.id(), deck.name(), fecha, LocalDateTime.now()));
+        DeckReservaController controller = controllerWithStores(new EventSignupStore(), reservationStore,
+                fixedClockAt(LocalDate.of(2026, 10, 1)));
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        String view = controller.reserveDeck(null, null, fecha, deck.id(), redirectAttributes,
+                googleUser("account-1", "Ana Gomez", "ana@example.com"));
+
+        assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
+        assertThat(redirectAttributes.getFlashAttributes()).doesNotContainKeys("signupNombre", "signupCedula");
+    }
 
     private DeckReservaController controller() {
         return controller(Clock.systemDefaultZone());

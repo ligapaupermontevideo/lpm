@@ -46,8 +46,11 @@
                     </th:block>
                 </span>
                 <form method="post" th:action="@{/calendario/anotarse/deck/reservar}">
-                    <input type="hidden" name="nombre" th:value="${nombre}"/>
-                    <input type="hidden" name="cedula" th:value="${cedula}"/>
+                    <!-- Guests only: a signed-in player's identity comes from their session. -->
+                    <th:block th:if="${cedula}">
+                        <input type="hidden" name="nombre" th:value="${nombre}"/>
+                        <input type="hidden" name="cedula" th:value="${cedula}"/>
+                    </th:block>
                     <input type="hidden" name="fecha" th:value="${fecha}"/>
                     <input type="hidden" name="deckId" th:value="${deck.id}"/>
                     <button type="submit" class="deck-tile-reserve-btn"

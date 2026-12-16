@@ -19,6 +19,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 
+import static com.liga.shared.TestGoogleUsers.googleUser;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,7 +41,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 11, 2)));
         var redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("12345672", "Juan Perez", pinnedDate, "propio", redirectAttributes);
+        controller.signUp("12345672", "Juan Perez", pinnedDate, "propio", redirectAttributes, null);
 
         assertThat(store.all()).hasSize(1);
         assertThat(store.all().get(0).eventTitle()).isEqualTo("Torneo Especial");
@@ -137,7 +138,7 @@ class AnotarseControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         LocalDate fecha = LocalDate.of(2026, 10, 15);
 
-        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes);
+        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(store.all()).hasSize(1);
@@ -163,7 +164,7 @@ class AnotarseControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         LocalDate fecha = LocalDate.of(2026, 10, 15);
 
-        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("confirmedDate")).isNotNull();
         assertThat(redirectAttributes.getFlashAttributes()).doesNotContainKey("whatsappUrl");
@@ -180,7 +181,7 @@ class AnotarseControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         LocalDate fecha = LocalDate.of(2026, 10, 15);
 
-        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "reservar", redirectAttributes);
+        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "reservar", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         // Choosing "reservar" doesn't count as attending yet — only
@@ -203,7 +204,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "reservar", redirectAttributes);
+        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "reservar", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isEqualTo("Ya estas anotado para esa fecha.");
@@ -217,7 +218,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "reservar", redirectAttributes);
+        String view = controller.signUp("1.234.567-2", "Juan Perez", fecha, "reservar", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage"))
@@ -233,7 +234,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes, null);
 
         assertThat(store.all()).hasSize(1);
         assertThat(redirectAttributes.getFlashAttributes()).doesNotContainKey("errorMessage");
@@ -245,7 +246,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, Clock.systemDefaultZone());
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-2", "  ", LocalDate.of(2026, 10, 15), "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "  ", LocalDate.of(2026, 10, 15), "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
         assertThat(store.all()).isEmpty();
@@ -257,7 +258,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, Clock.systemDefaultZone());
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-9", "Juan Perez", LocalDate.of(2026, 10, 15), "propio", redirectAttributes);
+        controller.signUp("1.234.567-9", "Juan Perez", LocalDate.of(2026, 10, 15), "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
         assertThat(store.all()).isEmpty();
@@ -270,7 +271,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, Clock.systemDefaultZone());
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-2", "Juan Perez", LocalDate.of(2026, 10, 15), "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "Juan Perez", LocalDate.of(2026, 10, 15), "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
         assertThat(store.all()).isEmpty();
@@ -284,7 +285,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(sameDay, LocalTime.of(17, 59)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.signUp("1.234.567-2", "Juan Perez", sameDay, "propio", redirectAttributes);
+        String view = controller.signUp("1.234.567-2", "Juan Perez", sameDay, "propio", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + sameDay);
         assertThat(store.all()).hasSize(1);
@@ -299,7 +300,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(sameDay, LocalTime.of(18, 0)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-2", "Juan Perez", sameDay, "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "Juan Perez", sameDay, "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
         assertThat(store.all()).isEmpty();
@@ -315,7 +316,7 @@ class AnotarseControllerTest {
         AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 11, 2)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-2", "Juan Perez", nextWeekDate, "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "Juan Perez", nextWeekDate, "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
         assertThat(store.all()).isEmpty();
@@ -330,10 +331,10 @@ class AnotarseControllerTest {
         EventSignupStore store = new EventSignupStore();
         AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
         LocalDate fecha = LocalDate.of(2026, 10, 15);
-        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", new RedirectAttributesModelMap());
+        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", new RedirectAttributesModelMap(), null);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes);
+        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isEqualTo("Ya estas anotado para esa fecha.");
         assertThat(store.all()).hasSize(1);
@@ -349,11 +350,81 @@ class AnotarseControllerTest {
                 new WhatsAppLinkBuilder("59800000000", true));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        assertThatThrownBy(() -> controller.signUp("1.234.567-2", "Juan Perez", LocalDate.of(2026, 10, 15), "propio", redirectAttributes))
+        assertThatThrownBy(() -> controller.signUp("1.234.567-2", "Juan Perez", LocalDate.of(2026, 10, 15), "propio", redirectAttributes, null))
                 .isInstanceOf(ResponseStatusException.class);
         assertThat(store.all()).isEmpty();
     }
 
+
+    @Test
+    void aSignedInPlayerSignsUpWithTheirGoogleAccountWithoutTypingAnything() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        EventSignupStore store = new EventSignupStore();
+        AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        String view = controller.signUp(null, null, fecha, "propio", redirectAttributes,
+                googleUser("account-1", "Ana Gomez", "ana@example.com"));
+
+        assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
+        assertThat(redirectAttributes.getFlashAttributes()).containsKey("confirmedDate");
+        assertThat(store.all()).singleElement().satisfies(signup -> {
+            assertThat(signup.fullName()).isEqualTo("Ana Gomez");
+            assertThat(signup.cedula()).isNull();
+            assertThat(signup.googleId()).isEqualTo("account-1");
+            assertThat(signup.email()).isEqualTo("ana@example.com");
+        });
+    }
+
+    @Test
+    void aSignedInPlayerIgnoresAnyNameOrCedulaSentAlong() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        EventSignupStore store = new EventSignupStore();
+        AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
+
+        controller.signUp("no es una cedula", "Otro Nombre", fecha, "propio", new RedirectAttributesModelMap(),
+                googleUser("account-1", "Ana Gomez", "ana@example.com"));
+
+        assertThat(store.all()).singleElement().satisfies(signup -> {
+            assertThat(signup.fullName()).isEqualTo("Ana Gomez");
+            assertThat(signup.cedula()).isNull();
+        });
+    }
+
+    @Test
+    void aGoogleAccountCannotSignUpTwiceButIsNotMatchedWithGuestSignups() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        EventSignupStore store = new EventSignupStore();
+        AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
+        var account = googleUser("account-1", "Juan Perez", "juan@example.com");
+        controller.signUp("1.234.567-2", "Juan Perez", fecha, "propio", new RedirectAttributesModelMap(), null);
+        controller.signUp(null, null, fecha, "propio", new RedirectAttributesModelMap(), account);
+        RedirectAttributesModelMap again = new RedirectAttributesModelMap();
+
+        controller.signUp(null, null, fecha, "propio", again, account);
+
+        assertThat(again.getFlashAttributes().get("errorMessage")).isEqualTo("Ya estas anotado para esa fecha.");
+        assertThat(store.all()).hasSize(2);
+    }
+
+    @Test
+    void aSignedInPlayerChoosingToReserveGoesToTheDeckListWithoutCarryingGuestDetails() {
+        LocalDate fecha = LocalDate.of(2026, 10, 15);
+        when(calendarService.getEvents(any(), any())).thenReturn(List.of(officialDate("1", fecha)));
+        EventSignupStore store = new EventSignupStore();
+        AnotarseController controller = controllerWithStore(store, fixedClockAt(LocalDate.of(2026, 10, 1)));
+        RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
+
+        String view = controller.signUp(null, null, fecha, "reservar", redirectAttributes,
+                googleUser("account-1", "Ana Gomez", "ana@example.com"));
+
+        assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
+        assertThat(redirectAttributes.getFlashAttributes()).doesNotContainKeys("signupNombre", "signupCedula");
+        assertThat(store.all()).isEmpty();
+    }
 
     private AnotarseController controller() {
         return controller(Clock.systemDefaultZone());

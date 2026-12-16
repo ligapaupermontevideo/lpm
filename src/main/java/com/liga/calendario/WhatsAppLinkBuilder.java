@@ -1,5 +1,6 @@
 package com.liga.calendario;
 
+import com.liga.shared.Player;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -39,14 +40,25 @@ public class WhatsAppLinkBuilder {
     // deckName is null when the person is bringing their own deck instead
     // of reserving one of the league's.
     public String confirmationUrl(CalendarEvent event, String fullName, String cedula, String deckName) {
+        return confirmationUrl(event, fullName, "Cedula", cedula, deckName);
+    }
+
+    /** Same, for either mode: someone signed in with Google sends their email instead of a cédula. */
+    public String confirmationUrl(CalendarEvent event, Player player, String deckName) {
+        return player.isGoogleAccount()
+                ? confirmationUrl(event, player.fullName(), "Email", player.email(), deckName)
+                : confirmationUrl(event, player.fullName(), player.cedula(), deckName);
+    }
+
+    private String confirmationUrl(CalendarEvent event, String fullName, String idLabel, String id, String deckName) {
         String deckLine = deckName != null ? "- Deck: " + deckName : "- Lleva su propio deck";
         String message = """
                 Hola! Me anoto para jugar esta fecha de la liga:
                 - Nombre: %s
-                - Cedula: %s
+                - %s: %s
                 - Fecha: %s (%s)
                 %s"""
-                .formatted(fullName, cedula, event.getStartDate().format(WHATSAPP_DATE), event.getDisplayTitle(), deckLine);
+                .formatted(fullName, idLabel, id, event.getStartDate().format(WHATSAPP_DATE), event.getDisplayTitle(), deckLine);
 
         String encoded = URLEncoder.encode(message, StandardCharsets.UTF_8);
         return "https://wa.me/" + whatsappNumber + "?text=" + encoded;

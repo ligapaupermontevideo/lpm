@@ -1,8 +1,11 @@
 package com.liga.calendario;
 
 import com.liga.shared.CedulaValidator;
+import com.liga.shared.Player;
 import com.liga.shared.SectionAccess;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +23,11 @@ import java.util.List;
  * confirm attendance right away ("llevo mi propio deck") or move on to
  * {@link com.liga.mazos.DeckReservaController} to reserve one of
  * the league's.
+ * <p>
+ * Two modes (see {@link Player}): a guest types their name and cédula; a
+ * visitor signed in with Google types nothing, their name and account come
+ * from Google. The template hides the two fields while someone is signed
+ * in, and whatever they might still send is ignored then.
  */
 @Controller
 public class AnotarseController {
@@ -55,23 +63,30 @@ public class AnotarseController {
     }
 
     @PostMapping("/calendario/anotarse")
-    public String signUp(@RequestParam String cedula,
-                          @RequestParam String nombre,
+    public String signUp(@RequestParam(required = false) String cedula,
+                          @RequestParam(required = false) String nombre,
                           @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
                           @RequestParam(defaultValue = "propio") String deckChoice,
-                          RedirectAttributes redirectAttributes) {
+                          RedirectAttributes redirectAttributes,
+                          @AuthenticationPrincipal OidcUser user) {
 
         sectionAccess.requireEnabled("/calendario");
 
-        String fullName = nombre == null ? "" : nombre.trim();
-        if (fullName.isEmpty()) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Ingresa tu nombre completo.");
-            return redirectToSignupForm(fecha);
-        }
+        Player player;
+        if (user != null) {
+            player = Player.of(user);
+        } else {
+            String fullName = nombre == null ? "" : nombre.trim();
+            if (fullName.isEmpty()) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Ingresa tu nombre completo.");
+                return redirectToSignupForm(fecha);
+            }
 
-        if (!CedulaValidator.isValid(cedula)) {
-            redirectAttributes.addFlashAttribute("errorMessage", "La cedula ingresada no es valida.");
-            return redirectToSignupForm(fecha);
+            if (!CedulaValidator.isValid(cedula)) {
+                redirectAttributes.addFlashAttribute("errorMessage", "La cedula ingresada no es valida.");
+                return redirectToSignupForm(fecha);
+            }
+            player = Player.guest(fullName, CedulaValidator.normalize(cedula));
         }
 
         CalendarEvent event = registrableDatesService.registrableEventsByDate().get(fecha);
@@ -79,8 +94,6 @@ public class AnotarseController {
             redirectAttributes.addFlashAttribute("errorMessage", "Esa fecha ya no esta disponible.");
             return redirectToSignupForm(fecha);
         }
-
-        String normalizedCedula = CedulaValidator.normalize(cedula);
 
         // The deck question is answered right on the signup form itself (two
         // submit buttons) since nombre/cedula/fecha are already at hand — no
@@ -94,14 +107,14 @@ public class AnotarseController {
                         "Para esta fecha no se pueden reservar decks de la liga, tenes que llevar el tuyo.");
                 return redirectToSignupForm(fecha);
             }
-            if (signupStore.isSignedUp(normalizedCedula, fecha)) {
+            if (signupStore.isSignedUp(player.key(), fecha)) {
                 redirectAttributes.addFlashAttribute("errorMessage", "Ya estas anotado para esa fecha.");
                 return redirectToSignupForm(fecha);
             }
-            return redirectToDeckList(fullName, normalizedCedula, fecha, redirectAttributes);
+            return redirectToDeckList(player, fecha, redirectAttributes);
         }
 
-        EventSignup signup = new EventSignup(normalizedCedula, fullName, fecha, event.getDisplayTitle(), LocalDateTime.now(clock));
+        EventSignup signup = EventSignup.of(player, fecha, event.getDisplayTitle(), LocalDateTime.now(clock));
         EventSignupStore.SignUpResult result = signupStore.signUp(signup);
         if (result == EventSignupStore.SignUpResult.ALREADY_SIGNED_UP) {
             redirectAttributes.addFlashAttribute("errorMessage", "Ya estas anotado para esa fecha.");
@@ -110,7 +123,7 @@ public class AnotarseController {
 
         redirectAttributes.addFlashAttribute("confirmedDate", registrableDatesService.toDateOption(fecha).label());
         if (whatsAppLinkBuilder.isEnabled()) {
-            redirectAttributes.addFlashAttribute("whatsappUrl", whatsAppLinkBuilder.confirmationUrl(event, fullName, normalizedCedula, null));
+            redirectAttributes.addFlashAttribute("whatsappUrl", whatsAppLinkBuilder.confirmationUrl(event, player, null));
         }
         return redirectToSignupForm(fecha);
     }
@@ -119,9 +132,14 @@ public class AnotarseController {
         return "redirect:/calendario/anotarse?fecha=" + fecha;
     }
 
-    private String redirectToDeckList(String nombre, String cedula, LocalDate fecha, RedirectAttributes redirectAttributes) {
-        redirectAttributes.addFlashAttribute("signupNombre", nombre);
-        redirectAttributes.addFlashAttribute("signupCedula", cedula);
+    // A guest's name and cédula ride along as flash attributes so the deck
+    // list never asks for them again; a signed-in player's come from their
+    // session there instead.
+    private String redirectToDeckList(Player player, LocalDate fecha, RedirectAttributes redirectAttributes) {
+        if (!player.isGoogleAccount()) {
+            redirectAttributes.addFlashAttribute("signupNombre", player.fullName());
+            redirectAttributes.addFlashAttribute("signupCedula", player.cedula());
+        }
         return "redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha;
     }
 }
