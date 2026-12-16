@@ -12,6 +12,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 
+import java.time.Clock;
+
 /**
  * Sign-in with Google. Visitors can log in with their Google account (the
  * site never sees their password: Google handles it and only shares the
@@ -28,6 +30,8 @@ import org.springframework.security.web.SecurityFilterChain;
  * ({@link LoginController}), which remembers the page and sends the
  * browser to Google; once Google sends it back, {@link ReturnToSuccessHandler}
  * returns the visitor to that page. "Salir" is a POST to {@code /salir}.
+ * Signed-in visitors stay signed in for 30 days from their last visit, even
+ * across restarts ({@link GoogleRememberMeServices}).
  * <p>
  * Turning on Spring Security also turns on CSRF protection for every POST
  * form. Forms written with {@code th:action} get the hidden token added by
@@ -62,7 +66,9 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                            ObjectProvider<ClientRegistrationRepository> registrations) throws Exception {
+                                            ObjectProvider<ClientRegistrationRepository> registrations,
+                                            @Value("${liga.auth.google.client-secret:}") String clientSecret,
+                                            Clock clock) throws Exception {
         http.authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/internal/**"))
                 .logout(logout -> logout
@@ -70,6 +76,15 @@ public class SecurityConfig {
                         .logoutSuccessUrl("/"));
 
         if (registrations.getIfAvailable() != null) {
+            // Stay signed in for 30 days, across restarts too (see
+            // GoogleRememberMeServices). Spring hands these services to the
+            // Google login, which sets the cookie on success, and to the
+            // logout, which clears it.
+            GoogleRememberMeServices rememberMe = new GoogleRememberMeServices(clientSecret, clock);
+            http.rememberMe(remember -> remember
+                    .rememberMeServices(rememberMe)
+                    .key(rememberMe.tokenKey()));
+
             http.oauth2Login(login -> login
                     // Our own page instead of Spring's generated login form:
                     // it goes straight to Google (see LoginController).

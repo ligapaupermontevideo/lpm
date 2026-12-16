@@ -1,13 +1,20 @@
 package com.liga.auth;
 
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.oauth2.client.web.OAuth2LoginAuthenticationFilter;
+import org.springframework.security.web.FilterChainProxy;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Clock;
+
+import static com.liga.shared.TestGoogleUsers.googleUser;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -92,6 +99,52 @@ class SignInTest {
             mvc.perform(post("/salir").with(csrf()).with(oidcLogin()))
                     .andExpect(redirectedUrl("/"));
         }
+
+        @Test
+        void theRememberMeCookieSignsAVisitorBackInWithoutASession() throws Exception {
+            GoogleRememberMeServices services = new GoogleRememberMeServices("test-client-secret", Clock.systemUTC());
+            Cookie cookie = new Cookie(GoogleRememberMeServices.COOKIE_NAME,
+                    services.encode(googleUser("account-juana", "Juana Pérez", "juana@example.com")));
+
+            mvc.perform(get("/tokens").cookie(cookie))
+                    .andExpect(content().string(allOf(
+                            containsString("class=\"account-menu\""),
+                            containsString("Juana Pérez"))));
+        }
+
+        @Test
+        void aForgedRememberMeCookieIsIgnoredAndRemoved() throws Exception {
+            GoogleRememberMeServices otherApp = new GoogleRememberMeServices("another-secret", Clock.systemUTC());
+            Cookie cookie = new Cookie(GoogleRememberMeServices.COOKIE_NAME,
+                    otherApp.encode(googleUser("account-juana", "Juana Pérez", "juana@example.com")));
+
+            mvc.perform(get("/tokens").cookie(cookie))
+                    .andExpect(content().string(containsString("class=\"account-login\"")))
+                    .andExpect(header().string("Set-Cookie", containsString(GoogleRememberMeServices.COOKIE_NAME + "=;")));
+        }
+
+        @Test
+        void salirAlsoForgetsTheRememberMeCookie() throws Exception {
+            mvc.perform(post("/salir").with(csrf()).with(oidcLogin()))
+                    .andExpect(header().string("Set-Cookie", allOf(
+                            containsString(GoogleRememberMeServices.COOKIE_NAME + "=;"),
+                            containsString("Max-Age=0"))));
+        }
+
+        @Test
+        void theGoogleSignInSetsTheRememberMeCookieOnSuccess() {
+            OAuth2LoginAuthenticationFilter googleLogin = filterChain.getFilterChains().stream()
+                    .flatMap(chain -> chain.getFilters().stream())
+                    .filter(OAuth2LoginAuthenticationFilter.class::isInstance)
+                    .map(OAuth2LoginAuthenticationFilter.class::cast)
+                    .findFirst().orElseThrow();
+
+            assertThat(ReflectionTestUtils.getField(googleLogin, "rememberMeServices"))
+                    .isInstanceOf(GoogleRememberMeServices.class);
+        }
+
+        @Autowired
+        FilterChainProxy filterChain;
     }
 
     @Nested
