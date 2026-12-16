@@ -101,6 +101,45 @@ class SignupModesTest {
                         not(containsString("name=\"cedula\"")))));
     }
 
+    @Test
+    void misInscripcionesIsOnlyForSignedInPlayers() throws Exception {
+        mvc.perform(get("/mis-inscripciones"))
+                .andExpect(redirectedUrl("/entrar?volver=/mis-inscripciones"));
+        mvc.perform(post("/mis-inscripciones/cancelar").with(csrf()).param("fecha", fecha.toString()))
+                .andExpect(redirectedUrl("/entrar?volver=/mis-inscripciones"));
+    }
+
+    @Test
+    void aSignedInPlayerSeesAndCancelsTheirSignup() throws Exception {
+        mvc.perform(post("/calendario/anotarse").with(bruno()).with(csrf())
+                .param("fecha", fecha.toString()).param("deckChoice", "propio"));
+
+        mvc.perform(get("/mis-inscripciones").with(bruno()))
+                .andExpect(content().string(allOf(
+                        containsString("class=\"my-signup\""),
+                        containsString("action=\"/mis-inscripciones/cancelar\""),
+                        containsString("name=\"_csrf\""))));
+
+        mvc.perform(post("/mis-inscripciones/cancelar").with(bruno()).with(csrf()).param("fecha", fecha.toString()))
+                .andExpect(redirectedUrl("/mis-inscripciones"));
+        assertThat(signupStore.all()).noneMatch(signup -> "account-bruno".equals(signup.googleId()));
+    }
+
+    @Test
+    void theAccountMenuLinksToMisInscripcionesOnlyWhenSignedIn() throws Exception {
+        mvc.perform(get("/calendario/anotarse").param("fecha", fecha.toString()).with(ana()))
+                .andExpect(content().string(containsString("href=\"/mis-inscripciones\"")));
+        mvc.perform(get("/calendario/anotarse").param("fecha", fecha.toString()))
+                .andExpect(content().string(not(containsString("href=\"/mis-inscripciones\""))));
+    }
+
+    private static OidcLoginRequestPostProcessor bruno() {
+        return oidcLogin().idToken(token -> token
+                .subject("account-bruno")
+                .claim("name", "Bruno Silva")
+                .claim("email", "bruno@example.com"));
+    }
+
     private static OidcLoginRequestPostProcessor ana() {
         return oidcLogin().idToken(token -> token
                 .subject("account-ana")

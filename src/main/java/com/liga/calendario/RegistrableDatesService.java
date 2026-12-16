@@ -117,6 +117,14 @@ public class RegistrableDatesService {
         return result;
     }
 
+    /**
+     * Whether it's still before this date's cutoff (18:00 that same day):
+     * the time limit to sign up, and also to cancel a sign-up.
+     */
+    public boolean isBeforeCutoff(LocalDate date) {
+        return isRegistrable(date, LocalDateTime.now(clock));
+    }
+
     private boolean isRegistrable(LocalDate date, LocalDateTime now) {
         LocalDate today = now.toLocalDate();
         if (date.isBefore(today)) {

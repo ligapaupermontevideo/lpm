@@ -353,6 +353,26 @@ header {
     margin-top: 0.1rem;
 }
 
+.account-link {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.8rem;
+    padding: 0.45rem 0.1rem;
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.account-link:hover {
+    color: var(--color-accent-strong);
+}
+
+.account-link + form .account-logout {
+    margin-top: 0.4rem;
+}
+
 .account-logout {
     display: inline-flex;
     align-items: center;
@@ -1121,6 +1141,101 @@ main {
     background: var(--color-accent-tint);
     border: 1px solid var(--color-accent);
     color: var(--color-accent-strong);
+}
+
+/* Link to Mis inscripciones in the sign-up confirmation (signed-in only). */
+.my-signups-link {
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+/* Mis inscripciones (mis-inscripciones.html): a signed-in player's upcoming
+   sign-ups, each with its deck and a "Cancelar" button. */
+.my-signups {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.my-signup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.2rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
+}
+
+.my-signup-info p {
+    margin: 0;
+}
+
+.my-signup-date {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    color: var(--color-text);
+}
+
+.my-signup-event {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+}
+
+.my-signup-deck {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem !important;
+    font-size: 0.85rem;
+    color: var(--color-text-secondary);
+}
+
+.my-signup-cancel-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.my-signup-cancel-btn:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+}
+
+.my-signup-closed {
+    max-width: 12rem;
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--color-text-tertiary);
+    text-align: right;
+}
+
+@media (max-width: 600px) {
+    .my-signup {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .my-signup-cancel-btn {
+        width: 100%;
+    }
+
+    .my-signup-closed {
+        max-width: none;
+        text-align: left;
+    }
 }
 
 .reserva-form {

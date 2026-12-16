@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon-32x32.png}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
+    <title>Liga Pauper Montevideo - Mis inscripciones</title>
+    <link rel="preload" th:href="@{/fonts/Beleren2016-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/Beleren2016SmallCaps-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <script th:replace="~{fragments/layout :: theme-init}"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('Mis inscripciones')}"></header>
+
+<main>
+    <section class="reservas-section">
+        <p th:if="${errorMessage}" class="reserva-toast reserva-toast-error" th:text="${errorMessage}">Error</p>
+
+        <div th:if="${cancelledDate}" class="reserva-toast reserva-toast-ok">
+            <p>
+                Cancelaste tu inscripci&oacute;n del <strong th:text="${cancelledDate}">fecha</strong><span
+                    th:if="${freedDeck}"> y liberaste el deck <strong th:text="${freedDeck}">Deck</strong></span>.
+            </p>
+        </div>
+
+        <div th:if="${#lists.isEmpty(signups)}" class="no-events">
+            No ten&eacute;s inscripciones para las pr&oacute;ximas fechas.
+        </div>
+
+        <ul th:unless="${#lists.isEmpty(signups)}" class="my-signups">
+            <li th:each="signup : ${signups}" class="my-signup">
+                <div class="my-signup-info">
+                    <p class="my-signup-date" th:text="${signup.dateLabel}">Miércoles 16 de diciembre</p>
+                    <p class="my-signup-event" th:text="${signup.eventTitle}">Fecha Oficial</p>
+                    <p class="my-signup-deck">
+                        <span th:replace="~{fragments/icons :: icon('cards')}"></span>
+                        <span th:text="${signup.deckName != null ? 'Deck de la liga: ' + signup.deckName : 'Llevás tu propio deck'}">Deck</span>
+                    </p>
+                </div>
+                <form th:if="${signup.cancellable}" method="post" th:action="@{/mis-inscripciones/cancelar}"
+                      class="my-signup-cancel"
+                      th:data-confirm="${signup.deckName != null}
+                          ? |¿Cancelar tu inscripción del ${signup.dateLabel}? El deck ${signup.deckName} queda libre para otra persona.|
+                          : |¿Cancelar tu inscripción del ${signup.dateLabel}?|">
+                    <input type="hidden" name="fecha" th:value="${signup.date}"/>
+                    <button type="submit" class="my-signup-cancel-btn">Cancelar</button>
+                </form>
+                <p th:unless="${signup.cancellable}" class="my-signup-closed">
+                    Ya no se puede cancelar desde el sitio: avisale a los organizadores.
+                </p>
+            </li>
+        </ul>
+
+        <a class="back-home" th:href="@{/calendario}">&larr; Ir al calendario</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+<script>
+    // Ask before cancelling: a sign-up (and its deck) can't be undone from here.
+    document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+        form.addEventListener('submit', function (event) {
+            if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

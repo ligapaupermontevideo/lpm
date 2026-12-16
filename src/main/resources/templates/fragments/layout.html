@@ -55,6 +55,10 @@
             <div class="account-panel">
                 <p class="account-name" th:text="${currentUser.name}">Nombre</p>
                 <p class="account-email" th:text="${currentUser.email}">email</p>
+                <a class="account-link" th:href="@{/mis-inscripciones}">
+                    <span th:replace="~{fragments/icons :: icon('calendar')}"></span>
+                    Mis inscripciones
+                </a>
                 <form method="post" th:action="@{/salir}">
                     <button type="submit" class="account-logout">
                         <span th:replace="~{fragments/icons :: icon('log-out')}"></span>
