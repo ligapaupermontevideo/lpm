@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon-32x32.png}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
+    <title>Liga Pauper Montevideo - Política de privacidad</title>
+    <link rel="preload" th:href="@{/fonts/Beleren2016-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/Beleren2016SmallCaps-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <script th:replace="~{fragments/layout :: theme-init}"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('Política de privacidad')}"></header>
+
+<main>
+    <article class="legal-page">
+        <h2>Política de privacidad</h2>
+        <p class="legal-updated">Última actualización: 16 de diciembre de 2026</p>
+
+        <p>
+            Liga Pauper Montevideo es una liga amateur y sin fines de lucro de Magic: The Gathering
+            en formato Pauper. Este sitio sirve para organizar las fechas de la liga, anotarse a
+            jugar y reservar los mazos que presta la liga. Acá contamos qué datos guardamos,
+            para qué los usamos y cómo podés pedir que los borremos.
+        </p>
+
+        <h3>Qué datos guardamos</h3>
+        <ul>
+            <li>
+                <strong>Al anotarte a una fecha:</strong> tu nombre completo, tu cédula de identidad
+                y la fecha a la que te anotaste.
+            </li>
+            <li>
+                <strong>Al reservar un mazo:</strong> tu nombre completo, tu cédula, el mazo que
+                reservaste y la fecha para la que lo reservaste.
+            </li>
+            <li>
+                <strong>Al entrar con tu cuenta de Google</strong> (es opcional): tu nombre, tu email
+                y tu foto de perfil. Google nunca nos muestra tu contraseña. Estos datos se usan solo
+                para mostrarte que iniciaste sesión: no los guardamos en ningún archivo y se borran
+                cuando salís o cuando se reinicia el servidor.
+            </li>
+        </ul>
+        <p>
+            Los pedidos del carrito se mandan por WhatsApp desde tu propio teléfono: el sitio no
+            los guarda.
+        </p>
+
+        <h3>Para qué los usamos</h3>
+        <ul>
+            <li>Organizar cada fecha: saber quién viene a jugar y con qué mazo.</li>
+            <li>Prestar los mazos de la liga y saber a quién se le prestó cada uno.</li>
+            <li>Evitar inscripciones o reservas duplicadas, usando la cédula.</li>
+        </ul>
+        <p>No usamos tus datos para publicidad y no los vendemos.</p>
+
+        <h3>Qué se muestra en el sitio</h3>
+        <p>
+            En el calendario se muestra el nombre de quienes se anotaron a cada fecha y, si
+            reservaron uno, el mazo con el que juegan. La tabla de posiciones muestra los nombres y
+            los resultados de quienes jugaron la temporada. <strong>Tu cédula nunca se muestra en
+            el sitio</strong>: solo la ven los organizadores.
+        </p>
+
+        <h3>Con quién se comparten</h3>
+        <p>
+            Solo los organizadores de la liga acceden a los datos completos. El sitio funciona en
+            servidores de Render (render.com), donde se guardan los archivos con las inscripciones
+            y reservas. Si entrás con Google, el inicio de sesión lo hace Google según su propia
+            política de privacidad. No compartimos tus datos con nadie más.
+        </p>
+
+        <h3>Cookies</h3>
+        <p>
+            Usamos una sola cookie técnica, necesaria para que el sitio funcione: guarda tu carrito,
+            tu sesión iniciada y un código que protege los formularios. Tu navegador también recuerda
+            si elegiste el modo claro o el oscuro. No usamos cookies de publicidad ni de
+            estadísticas.
+        </p>
+
+        <h3>Cuánto tiempo los guardamos</h3>
+        <p>
+            Guardamos las inscripciones y reservas mientras sean útiles para organizar la liga.
+            Podés pedir en cualquier momento que borremos las tuyas.
+        </p>
+
+        <h3>Tus derechos</h3>
+        <p>
+            Según la Ley N.º 18.331 de Protección de Datos Personales de Uruguay, podés pedirnos ver,
+            corregir o borrar tus datos. Escribinos y lo hacemos lo antes posible.
+        </p>
+
+        <th:block th:fragment="contact">
+        <h3>Contacto</h3>
+        <p>
+            Podés escribirles a los organizadores
+            <a th:href="${contactWhatsappUrl}" target="_blank" rel="noopener">por WhatsApp</a><th:block th:if="${contactEmail}">
+            o al email <a th:href="|mailto:${contactEmail}|" th:text="${contactEmail}">email</a></th:block>.
+        </p>
+        </th:block>
+
+        <p class="legal-see-also">Ver también las <a th:href="@{/condiciones}">condiciones del servicio</a>.</p>
+    </article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

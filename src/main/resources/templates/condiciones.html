@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon-32x32.png}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
+    <title>Liga Pauper Montevideo - Condiciones del servicio</title>
+    <link rel="preload" th:href="@{/fonts/Beleren2016-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/Beleren2016SmallCaps-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <script th:replace="~{fragments/layout :: theme-init}"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('Condiciones del servicio')}"></header>
+
+<main>
+    <article class="legal-page">
+        <h2>Condiciones del servicio</h2>
+        <p class="legal-updated">Última actualización: 16 de diciembre de 2026</p>
+
+        <p>
+            Este sitio es de Liga Pauper Montevideo, una liga amateur y sin fines de lucro de
+            Magic: The Gathering en formato Pauper. Al usarlo aceptás estas condiciones.
+        </p>
+
+        <h3>El sitio</h3>
+        <p>
+            El sitio es gratuito y lo mantienen voluntarios. Hacemos lo posible para que la
+            información (fechas, mazos, tabla de posiciones) esté al día, pero puede tener errores
+            o no estar disponible en algún momento. Ante cualquier duda, vale lo que digan los
+            organizadores en la fecha.
+        </p>
+
+        <h3>Tu cuenta</h3>
+        <p>
+            Entrar con tu cuenta de Google es opcional. Sos responsable de lo que hagas con tu
+            sesión iniciada; si usás una computadora compartida, acordate de salir.
+        </p>
+
+        <h3>Inscripciones y reservas</h3>
+        <ul>
+            <li>Anotate con tus datos reales: cada persona se anota a sí misma.</li>
+            <li>
+                Los organizadores pueden quitar inscripciones o reservas que tengan datos falsos,
+                estén duplicadas o no cumplan con las reglas de la liga.
+            </li>
+            <li>
+                Los mazos prestados son de la liga: cuidalos y devolvelos completos al final de la
+                fecha.
+            </li>
+        </ul>
+
+        <h3>Uso correcto</h3>
+        <p>
+            No uses el sitio para molestar a otras personas, cargar datos de terceros sin su
+            permiso ni intentar que deje de funcionar. Los organizadores pueden bloquear el
+            acceso a quien lo haga.
+        </p>
+
+        <h3>Marcas</h3>
+        <p>
+            Magic: The Gathering y las imágenes de sus cartas son de Wizards of the Coast. Esta
+            liga no está asociada ni respaldada por Wizards of the Coast.
+        </p>
+
+        <h3>Cambios</h3>
+        <p>
+            Podemos actualizar estas condiciones. Cuando lo hagamos, cambiará la fecha de arriba.
+        </p>
+
+        <th:block th:replace="~{privacidad :: contact}"></th:block>
+
+        <p class="legal-see-also">Ver también la <a th:href="@{/privacidad}">política de privacidad</a>.</p>
+    </article>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

@@ -1,9 +1,16 @@
 # Deploying
 
 The app is a standard Spring Boot jar in a Docker image (see `Dockerfile`).
-It keeps no database — reservations and the cart live in memory, so a
-redeploy or restart clears them (fine for this site's traffic; worth
-knowing before you pick a host that restarts containers often).
+It keeps no database. Event sign-ups (`signups.json`), deck reservations
+(`deck-reservations.json`) and the last deck list fetched from Moxfield
+(`moxfield-decks.json`) are saved as JSON files in the data folder:
+`./data` by default, `/app/data` in the Docker image, or wherever
+`LIGA_DATA_DIR` points.
+They survive restarts and redeploys as long as that folder is on
+persistent storage; in Docker, mount a volume at `/app/data` (the image
+declares it as a `VOLUME`). Without persistent storage, every redeploy
+starts them empty again. Only the cart lives in memory, tied to the
+visitor's browser session, so it isn't saved anywhere.
 
 ## Required environment variables
 
@@ -18,8 +25,43 @@ image. See `.env.example` for the same list with explanations.
 | `LIGA_ADMIN_TOKEN`     | no       | Shared secret for `/prestamo-mazos/reservas?token=...`; leave unset to disable that page |
 | `MOXFIELD_SYNC_TOKEN`  | no*      | Shared secret for `POST /internal/moxfield-decks-sync` — see "Keeping the deck list live" below |
 | `PORT` or `SERVER_PORT`| no       | Which port the container listens on; most hosts set `PORT` for you |
+| `GOOGLE_CLIENT_ID`     | no       | OAuth client ID for "Entrar con Google"; leave unset to turn sign-in off — see "Sign-in with Google" below |
+| `GOOGLE_CLIENT_SECRET` | no       | That OAuth client's secret |
+| `LIGA_CONTACT_EMAIL`   | no       | Contact email shown on `/privacidad` and `/condiciones` next to the WhatsApp link |
+| `LIGA_DATA_DIR`        | no       | Folder for the JSON data files (default `./data`, i.e. `/app/data` in the image); must be on persistent storage |
 
 \* Required in practice on hosts Cloudflare blocks by IP (confirmed for Render) — otherwise `/mazos` and the deck reservation flow get stuck on the bundled snapshot in `DeckCatalog`, which can show a deck that's since been made private on Moxfield.
+
+## Sign-in with Google
+
+Visitors can sign in with their Google account ("Entrar" in the header).
+It's optional: every page stays public. Google handles the password; the
+site only receives the name, email and picture. To turn it on:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) (the same
+   project as the Calendar API key works), open "APIs & Services" ->
+   "OAuth consent screen" and set it up as "External", with the league's
+   name and a support email. While it's in "Testing" mode only the Google
+   accounts listed under "Test users" can sign in; "Publish app" opens it
+   to everyone (only the basic name/email/picture scopes are used, so no
+   Google review is needed).
+2. "APIs & Services" -> "Credentials" -> "Create credentials" ->
+   "OAuth client ID", type "Web application". Under "Authorized redirect
+   URIs" add `https://<your-host>/login/oauth2/code/google`, plus
+   `http://localhost:8080/login/oauth2/code/google` to try it locally.
+3. Set the client ID and secret it shows as `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET` on the host (and in `.env` locally), then restart.
+4. To publish, the consent screen's "Branding" page needs the app's links:
+   home page `https://<your-host>/`, privacy policy
+   `https://<your-host>/privacidad`, terms of service
+   `https://<your-host>/condiciones`, and `<your-host>` under "Authorized
+   domains". Both pages are linked from every page's footer
+   (`LegalController`); update their text if the site starts storing
+   other personal data.
+
+Without `GOOGLE_CLIENT_ID` the "Entrar" button simply doesn't appear.
+Sessions live in memory, so a restart or redeploy signs everyone out (they
+just sign in again).
 
 ## Keeping the deck list live (Moxfield + Cloudflare)
 
