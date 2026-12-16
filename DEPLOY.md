@@ -60,8 +60,13 @@ site only receives the name, email and picture. To turn it on:
    other personal data.
 
 Without `GOOGLE_CLIENT_ID` the "Entrar" button simply doesn't appear.
-Sessions live in memory, so a restart or redeploy signs everyone out (they
-just sign in again).
+Once signed in, visitors stay signed in for 30 days from their last visit,
+even across restarts and redeploys: a signed `lpm_recordar` cookie brings
+them back (see `GoogleRememberMeServices`). It's signed with a key derived
+from `GOOGLE_CLIENT_SECRET`, so changing that secret signs everyone out.
+The app trusts the proxy's `X-Forwarded-Proto` (`server.forward-headers-strategy=native`)
+so it knows the site is on https: cookies get marked Secure and the
+redirect URI sent to Google starts with `https://`.
 
 ## Keeping the deck list live (Moxfield + Cloudflare)
 
