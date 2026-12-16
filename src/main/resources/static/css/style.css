@@ -255,6 +255,110 @@ header {
     padding: 0 0.2rem;
 }
 
+/* Account corner: "Entrar" (sign-in with Google) or, once signed in, the
+   visitor's picture opening a small menu with their name and "Salir". */
+.account-login {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.4rem;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.account-login:hover {
+    border-color: var(--color-accent);
+    transform: translateY(-1px);
+}
+
+.account-login .icon {
+    font-size: 1.05rem;
+}
+
+.account-menu {
+    position: relative;
+}
+
+.account-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--color-accent);
+    background: var(--color-accent-fill);
+    color: var(--color-on-accent);
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.account-avatar::-webkit-details-marker {
+    display: none;
+}
+
+.account-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.account-panel {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 20;
+    min-width: 13rem;
+    max-width: 18rem;
+    padding: 0.9rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+    text-align: left;
+}
+
+.account-name {
+    font-weight: 700;
+    color: var(--color-text);
+}
+
+.account-email {
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+    margin-top: 0.1rem;
+}
+
+.account-logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+    padding: 0.45rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.account-logout:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+}
+
 .site-title {
     display: inline-block;
     text-decoration: none;
@@ -2159,6 +2263,93 @@ footer {
     font-size: 0.85rem;
 }
 
+.footer-links {
+    display: flex;
+    justify-content: center;
+    gap: 1.2rem;
+    margin-top: 0.4rem;
+}
+
+.footer-links a {
+    color: inherit;
+    text-underline-offset: 0.2em;
+}
+
+.footer-links a:hover {
+    color: var(--color-accent);
+}
+
+/* Privacy policy and terms of service: plain prose, kept to a readable
+   line length. */
+.legal-page {
+    max-width: 42rem;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+
+.legal-page h2 {
+    font-family: var(--font-display);
+    margin-bottom: 0.2rem;
+}
+
+.legal-page h3 {
+    font-family: var(--font-display);
+    margin: 1.8rem 0 0.4rem;
+}
+
+.legal-page p,
+.legal-page ul {
+    margin: 0.6rem 0;
+}
+
+.legal-page ul {
+    padding-left: 1.3rem;
+}
+
+.legal-page li + li {
+    margin-top: 0.35rem;
+}
+
+.legal-page a {
+    color: var(--color-accent);
+}
+
+.legal-updated {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+}
+
+.legal-see-also {
+    margin-top: 2rem !important;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+}
+
+/* Narrower than a laptop, the header's buttons stack in a column and
+   "Entrar" shrinks to its icon, so they fit in the header's side padding
+   instead of running into the centered title. */
+@media (max-width: 900px) {
+    .header-actions:has(.account-login, .account-menu) {
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+
+    .account-login {
+        width: 2.4rem;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .account-login-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
 /* Responsive */
 @media (max-width: 600px) {
     .calendar-grid-view {
@@ -2269,6 +2460,16 @@ footer {
     .theme-toggle {
         width: 2rem;
         height: 2rem;
+    }
+
+    .account-login,
+    .account-avatar {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .account-login .icon {
+        font-size: 1rem;
     }
 
     .theme-toggle .icon {

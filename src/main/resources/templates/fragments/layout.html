@@ -33,6 +33,33 @@
             <span th:replace="~{fragments/icons :: icon('cart')}"></span>
             <span th:if="${cartItemCount > 0}" class="cart-badge" th:text="${cartItemCount}">0</span>
         </a>
+        <!-- Sign-in with Google (see com.liga.auth): "Entrar" when nobody is
+             signed in, the visitor's picture with a small menu when someone
+             is. Hidden entirely while sign-in is off. -->
+        <a th:if="${loginEnabled and currentUser == null}" class="account-login"
+           th:href="@{/entrar(volver=${loginReturnTo})}" title="Entrar con tu cuenta de Google">
+            <span th:replace="~{fragments/icons :: icon('log-in')}"></span>
+            <span class="account-login-label">Entrar</span>
+        </a>
+        <details th:if="${currentUser != null}" class="account-menu">
+            <summary class="account-avatar" th:title="${currentUser.name}"
+                     th:attr="aria-label=|Cuenta de ${currentUser.name}|">
+                <img th:if="${currentUser.pictureUrl != null}" th:src="${currentUser.pictureUrl}"
+                     alt="" referrerpolicy="no-referrer"/>
+                <span th:unless="${currentUser.pictureUrl != null}" class="account-initial"
+                      th:text="${currentUser.initial()}">J</span>
+            </summary>
+            <div class="account-panel">
+                <p class="account-name" th:text="${currentUser.name}">Nombre</p>
+                <p class="account-email" th:text="${currentUser.email}">email</p>
+                <form method="post" th:action="@{/salir}">
+                    <button type="submit" class="account-logout">
+                        <span th:replace="~{fragments/icons :: icon('log-out')}"></span>
+                        Salir
+                    </button>
+                </form>
+            </div>
+        </details>
     </div>
 </header>
 <script>
@@ -61,6 +88,23 @@
             media.addEventListener('change', describe);
         }
         describe();
+
+        // The account menu is a <details>: close it on a click outside or
+        // on Escape, like any other dropdown.
+        var menu = document.querySelector('.account-menu');
+        if (menu) {
+            document.addEventListener('click', function (event) {
+                if (menu.open && !menu.contains(event.target)) {
+                    menu.open = false;
+                }
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && menu.open) {
+                    menu.open = false;
+                    menu.querySelector('summary').focus();
+                }
+            });
+        }
     })();
 </script>
 <nav class="site-nav" aria-label="Secciones" th:if="${navSections != null}">
@@ -99,6 +143,12 @@
 
 <footer th:fragment="footer">
     <p>Liga Pauper Montevideo &copy; 2026</p>
+    <!-- Google's sign-in consent screen checks that both are reachable from
+         the home page (see com.liga.shared.LegalController). -->
+    <nav class="footer-links" aria-label="Información legal">
+        <a th:href="@{/privacidad}">Privacidad</a>
+        <a th:href="@{/condiciones}">Condiciones</a>
+    </nav>
 </footer>
 
 </body>
