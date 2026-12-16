@@ -83,6 +83,25 @@ public class EventSignupStore {
         return signups.stream().anyMatch(existing -> existing.date().equals(date) && existing.playerKey().equals(playerKey));
     }
 
+    /**
+     * Removes this person's sign-up for this date, if there is one.
+     * Returns whether one was removed.
+     */
+    public boolean cancel(String playerKey, LocalDate date) {
+        synchronized (lock) {
+            boolean removed = signups.removeIf(signup -> signup.date().equals(date) && signup.playerKey().equals(playerKey));
+            if (removed && fileStore != null) {
+                fileStore.writeAll(signups);
+            }
+            return removed;
+        }
+    }
+
+    /** This person's sign-ups, in date order. */
+    public List<EventSignup> forPlayer(String playerKey) {
+        return all().stream().filter(signup -> signup.playerKey().equals(playerKey)).toList();
+    }
+
     /** How many people are signed up for this date. */
     public long countFor(LocalDate date) {
         return signups.stream().filter(signup -> signup.date().equals(date)).count();

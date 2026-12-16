@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
@@ -82,6 +83,30 @@ public class DeckReservationStore {
         return reservations.stream()
                 .sorted(Comparator.comparing(DeckReservation::date).thenComparing(DeckReservation::createdAt))
                 .toList();
+    }
+
+    /**
+     * Removes this person's reservation for this date, if there is one, so
+     * the deck is free again for that date. Returns the removed reservation.
+     */
+    public Optional<DeckReservation> cancel(String playerKey, LocalDate date) {
+        synchronized (lock) {
+            Optional<DeckReservation> found = forPlayerOn(playerKey, date);
+            found.ifPresent(reservation -> {
+                reservations.remove(reservation);
+                if (fileStore != null) {
+                    fileStore.writeAll(reservations);
+                }
+            });
+            return found;
+        }
+    }
+
+    /** This person's reservation for this date, if any. */
+    public Optional<DeckReservation> forPlayerOn(String playerKey, LocalDate date) {
+        return reservations.stream()
+                .filter(reservation -> reservation.date().equals(date) && reservation.playerKey().equals(playerKey))
+                .findFirst();
     }
 
     /** Which deck ids are already taken, grouped by the date they're taken for. */
