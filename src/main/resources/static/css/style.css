@@ -336,6 +336,11 @@ header {
     text-align: left;
 }
 
+/* "LPM", shown in place of the full title on phones only (see Responsive). */
+.site-title-short {
+    display: none;
+}
+
 .account-name {
     font-weight: 700;
     color: var(--color-text);
@@ -2428,6 +2433,36 @@ footer {
 
     .header-content h1 {
         font-size: 1.5rem;
+    }
+
+    /* "LPM" instead of the full name, which filled the whole width and
+       ran into the header buttons. The full name stays in the page for
+       screen readers, just not on screen. */
+    .site-title-full {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .site-title-short {
+        display: inline;
+        letter-spacing: 0.04em;
+    }
+
+    /* The account menu's name and email, a size smaller; an email too long
+       for the panel ends in "…" instead of breaking across lines. */
+    .account-name {
+        font-size: 0.95rem;
+    }
+
+    .account-email {
+        font-size: 0.75rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .site-nav-inner {

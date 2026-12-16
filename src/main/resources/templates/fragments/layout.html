@@ -20,7 +20,10 @@
     </a>
     <div class="header-content">
         <a class="site-title" th:href="@{/}">
-            <h1>Liga Pauper Montevideo</h1>
+            <!-- On a phone the title shows "LPM" (style.css hides the full
+                 name only visually, so screen readers still read it). -->
+            <h1><span class="site-title-full">Liga Pauper Montevideo</span><span
+                    class="site-title-short" aria-hidden="true">LPM</span></h1>
         </a>
         <p class="subtitle" th:text="${subtitle}">Subtitulo</p>
     </div>
