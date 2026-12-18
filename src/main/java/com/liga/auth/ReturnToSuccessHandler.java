@@ -5,9 +5,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 
 import java.io.IOException;
+import java.util.function.Consumer;
 
 /**
  * After Google signs the visitor in, sends them back to the page they
@@ -18,9 +20,19 @@ import java.io.IOException;
  */
 class ReturnToSuccessHandler extends SavedRequestAwareAuthenticationSuccessHandler {
 
+    private final Consumer<OidcUser> onSignIn;
+
+    /** {@code onSignIn} hears about every Google sign-in, e.g. to record it in users.json. */
+    ReturnToSuccessHandler(Consumer<OidcUser> onSignIn) {
+        this.onSignIn = onSignIn;
+    }
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                         Authentication authentication) throws ServletException, IOException {
+        if (authentication.getPrincipal() instanceof OidcUser user) {
+            onSignIn.accept(user);
+        }
         HttpSession session = request.getSession(false);
         Object returnTo = session == null ? null : session.getAttribute(ReturnTo.SESSION_ATTRIBUTE);
         if (returnTo instanceof String path) {

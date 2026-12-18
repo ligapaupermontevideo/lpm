@@ -22,9 +22,8 @@ import java.util.List;
  * {@link MoxfieldDeckService#parseDecks}, instead of being duplicated in
  * shell script.
  * <p>
- * Same not-found-if-unset-or-wrong token pattern as
- * {@link DeckReservationController}'s admin page, so a guess against this
- * URL can't tell the endpoint even exists.
+ * Answers not found when the token is unset or wrong, so a guess against
+ * this URL can't tell the endpoint even exists.
  */
 @RestController
 public class MoxfieldSyncController {

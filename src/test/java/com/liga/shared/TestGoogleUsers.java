@@ -14,10 +14,16 @@ public final class TestGoogleUsers {
     }
 
     public static OidcUser googleUser(String accountId, String name, String email) {
+        return googleUser(accountId, name, email, false);
+    }
+
+    /** As {@link #googleUser(String, String, String)}, with Google vouching for the email or not. */
+    public static OidcUser googleUser(String accountId, String name, String email, boolean emailVerified) {
         OidcIdToken token = OidcIdToken.withTokenValue("test-token")
                 .subject(accountId)
                 .claim("name", name)
                 .claim("email", email)
+                .claim("email_verified", emailVerified)
                 .issuedAt(Instant.now())
                 .expiresAt(Instant.now().plusSeconds(60))
                 .build();

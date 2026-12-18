@@ -22,11 +22,11 @@ image. See `.env.example` for the same list with explanations.
 | `GOOGLE_CALENDAR_ID`   | yes      | Public Google Calendar ID                                         |
 | `GOOGLE_API_KEY`       | yes      | Google API key with Calendar API enabled                          |
 | `LIGA_WHATSAPP_NUMBER` | yes      | WhatsApp number orders/reservations are sent to, digits only       |
-| `LIGA_ADMIN_TOKEN`     | no       | Shared secret for `/prestamo-mazos/reservas?token=...`; leave unset to disable that page |
 | `MOXFIELD_SYNC_TOKEN`  | no*      | Shared secret for `POST /internal/moxfield-decks-sync` — see "Keeping the deck list live" below |
 | `PORT` or `SERVER_PORT`| no       | Which port the container listens on; most hosts set `PORT` for you |
 | `GOOGLE_CLIENT_ID`     | no       | OAuth client ID for "Entrar con Google"; leave unset to turn sign-in off — see "Sign-in with Google" below |
 | `GOOGLE_CLIENT_SECRET` | no       | That OAuth client's secret |
+| `LIGA_ADMIN_EMAILS`    | no       | Comma-separated emails that are always Administrador when they sign in with Google — see "Roles" below |
 | `LIGA_CONTACT_EMAIL`   | no       | Contact email shown on `/privacidad` and `/condiciones` next to the WhatsApp link |
 | `LIGA_DATA_DIR`        | no       | Folder for the JSON data files (default `./data`, i.e. `/app/data` in the image); must be on persistent storage |
 
@@ -68,6 +68,64 @@ The app trusts the proxy's `X-Forwarded-Proto` (`server.forward-headers-strategy
 so it knows the site is on https: cookies get marked Secure and the
 redirect URI sent to Google starts with `https://`.
 
+## Roles
+
+Everyone who signs in with Google is recorded in `users.json` (in
+`LIGA_DATA_DIR`, next to the sign-ups) and starts as **Jugador**:
+
+| Role          | Can                                                                 |
+|---------------|---------------------------------------------------------------------|
+| Jugador       | Sign up, reserve decks, see and cancel their own sign-ups (`/mis-inscripciones`) |
+| Organizador   | Also the organizers' panel (`/organizacion`): every upcoming sign-up and deck reservation, and cancelling anyone's |
+| Administrador | Also assigning roles (`/admin/usuarios`)                            |
+
+Set `LIGA_ADMIN_EMAILS` to your own Google email (several, comma-separated,
+if you like). Those accounts are always Administrador and their role can't
+be changed from the site, so the league can't lock itself out. Sign in once,
+then give other people their role from **Usuarios y roles** in the account
+menu; a change applies from that person's next page.
+
+## Maintenance page during deploys
+
+Because the site keeps its data on a disk, Render stops the running app
+before it starts the new one, so for a few seconds per deploy the site is
+down. `.github/workflows/deploy.yml` deploys `main` itself and covers that
+gap with Render's maintenance mode: while the app restarts, visitors get
+the "Estamos actualizando el sitio" page (`maintenance/public/index.html`),
+which reloads itself every 15 seconds until the site is back. The build
+runs with the old version still serving; maintenance mode is on only from
+the swap until the new version is live, and is always turned off again,
+even if the deploy fails.
+
+Maintenance mode needs a paid Render web service (which a disk already
+requires). One-time setup:
+
+1. **Publish the page.** In Render: New -> Static Site, same repository,
+   branch `main`, build command empty, publish directory
+   `maintenance/public`. The free plan is enough. Note its URL (e.g.
+   `https://lpm-mantenimiento.onrender.com`). It has to be a different
+   service: Render can't show a page of the service that's in maintenance.
+2. **Create an API key.** Render -> Account Settings -> API Keys -> Create.
+3. **Add them to GitHub** (repository Settings -> Secrets and variables ->
+   Actions):
+   - Secret `RENDER_API_KEY`: the key from step 2.
+   - Secret `RENDER_SERVICE_ID`: the web service's id, the `srv-...` part of
+     its dashboard URL.
+   - Variable (Variables tab) `MAINTENANCE_PAGE_URL`: the URL from step 1.
+4. **Turn off Render's own auto-deploy** on the web service: Settings ->
+   Auto-Deploy -> Off. Otherwise every push deploys twice. Do this last:
+   until `RENDER_API_KEY` is set the workflow skips itself.
+5. **Try it**: GitHub -> Actions -> Deploy to Render -> Run workflow, and
+   open the site while the log says "Maintenance page on".
+
+If a run ever leaves the page up (the last step says so), turn it off in
+Render: web service -> Settings -> Maintenance Mode.
+
+To change the page, edit `maintenance/page.template.html` and run
+`python maintenance/build.py` (needs Pillow); it embeds the logos and the
+title font, since the page can't load files from the site while it's in
+maintenance.
+
 ## Keeping the deck list live (Moxfield + Cloudflare)
 
 `MoxfieldDeckService` fetches the league's decks straight from Moxfield on
@@ -103,7 +161,6 @@ docker run --rm -p 8080:8080 \
   -e GOOGLE_CALENDAR_ID=your-calendar-id@group.calendar.google.com \
   -e GOOGLE_API_KEY=your-api-key \
   -e LIGA_WHATSAPP_NUMBER=59800000000 \
-  -e LIGA_ADMIN_TOKEN=some-secret \
   lpm-app
 ```
 

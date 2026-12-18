@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon-32x32.png}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
+    <title>Liga Pauper Montevideo - Sin acceso</title>
+    <link rel="preload" th:href="@{/fonts/Beleren2016-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/Beleren2016SmallCaps-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <script th:replace="~{fragments/layout :: theme-init}"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!-- Signed in, but without the role this page needs (see com.liga.auth.Role),
+     or a form sent without its CSRF token. -->
+<header th:replace="~{fragments/layout :: header('Sin acceso')}"></header>
+
+<main>
+    <section class="reservas-section">
+        <div class="no-events">
+            Esta p&aacute;gina es solo para organizadores. Si cre&eacute;s que deber&iacute;as poder
+            verla, ped&iacute;le a un administrador de la liga que te asigne el rol.
+        </div>
+        <a class="back-home" th:href="@{/}">&larr; Volver al inicio</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

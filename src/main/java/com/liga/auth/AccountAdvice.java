@@ -17,9 +17,30 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class AccountAdvice {
 
     private final ObjectProvider<ClientRegistrationRepository> registrations;
+    private final Roles roles;
 
-    public AccountAdvice(ObjectProvider<ClientRegistrationRepository> registrations) {
+    public AccountAdvice(ObjectProvider<ClientRegistrationRepository> registrations, Roles roles) {
         this.registrations = registrations;
+        this.roles = roles;
+    }
+
+    /** The signed-in visitor's role (see {@link Role}), or null when nobody is. */
+    @ModelAttribute("currentRole")
+    public Role currentRole(@AuthenticationPrincipal OidcUser user) {
+        return roles.roleOf(user);
+    }
+
+    /** Whether to offer the organizers' panel in the account menu. */
+    @ModelAttribute("canOrganize")
+    public boolean canOrganize(@AuthenticationPrincipal OidcUser user) {
+        Role role = roles.roleOf(user);
+        return role != null && role.atLeast(Role.ORGANIZADOR);
+    }
+
+    /** Whether to offer the role administration in the account menu. */
+    @ModelAttribute("canAdminister")
+    public boolean canAdminister(@AuthenticationPrincipal OidcUser user) {
+        return roles.roleOf(user) == Role.ADMINISTRADOR;
     }
 
     @ModelAttribute("loginEnabled")

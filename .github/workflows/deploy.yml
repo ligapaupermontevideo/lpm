@@ -1,0 +1,143 @@
+name: Deploy to Render
+
+# Deploys main to Render, showing the "Estamos actualizando el sitio" page
+# (maintenance/public/index.html) while the app restarts.
+#
+# Why: the site keeps its data on a Render disk, so Render can't run the
+# old and new versions side by side. It stops the old one before starting
+# the new one, and for those seconds the site would answer with Render's
+# own error page. This workflow lets Render build the new version while
+# the old one keeps serving, turns on Render's maintenance mode only once
+# the build is done and the swap starts, and turns it off as soon as the
+# new version is live (or the deploy fails).
+#
+# Setup (DEPLOY.md, "Maintenance page during deploys", has the details):
+#   - Render web service: Settings -> Auto-Deploy -> Off, so this workflow
+#     is the only thing that deploys.
+#   - Repo secrets (Settings -> Secrets and variables -> Actions):
+#       RENDER_API_KEY     a Render API key (Account settings -> API Keys)
+#       RENDER_SERVICE_ID  the web service's id, srv-... (in its URL)
+#   - Repo variable:
+#       MAINTENANCE_PAGE_URL  where the maintenance page is published,
+#                             e.g. https://lpm-mantenimiento.onrender.com
+# Until RENDER_API_KEY is set this workflow does nothing, so turn
+# Auto-Deploy off only after setting it up.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+# One deploy at a time; a newer push waits for the running one.
+concurrency:
+  group: render-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      API: https://api.render.com/v1
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+      PAGE_URL: ${{ vars.MAINTENANCE_PAGE_URL }}
+    steps:
+      - name: Check the setup
+        id: setup
+        run: |
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$SERVICE_ID" ]; then
+            echo "::notice::RENDER_API_KEY / RENDER_SERVICE_ID not set: skipping (Render's own Auto-Deploy handles it)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start the deploy
+        id: start
+        if: steps.setup.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          response=$(curl --fail-with-body --silent --show-error -X POST "$API/services/$SERVICE_ID/deploys" \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "{\"commitId\": \"$GITHUB_SHA\"}")
+          deploy_id=$(echo "$response" | jq -r '.id // empty')
+          if [ -z "$deploy_id" ]; then
+            # Queued behind another deploy: Render answers 202 without one.
+            sleep 10
+            deploy_id=$(curl --fail-with-body --silent --show-error "$API/services/$SERVICE_ID/deploys?limit=20" \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              | jq -r --arg sha "$GITHUB_SHA" '[.[] | .deploy | select(.commit.id == $sha)][0].id // empty')
+          fi
+          if [ -z "$deploy_id" ]; then
+            echo "::error::Render didn't return a deploy for $GITHUB_SHA"
+            exit 1
+          fi
+          echo "Deploy $deploy_id"
+          echo "id=$deploy_id" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for the build, then show the maintenance page
+        id: build
+        if: steps.setup.outputs.ready == 'true'
+        env:
+          DEPLOY_ID: ${{ steps.start.outputs.id }}
+        run: |
+          set -euo pipefail
+          while true; do
+            status=$(curl --fail-with-body --silent --show-error "$API/services/$SERVICE_ID/deploys/$DEPLOY_ID" \
+              -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
+            echo "$(date +%T) $status"
+            case "$status" in
+              created|queued|build_in_progress) sleep 5 ;;
+              # Built: Render is about to stop the old version.
+              pre_deploy_in_progress|update_in_progress|live) break ;;
+              *) echo "::error::Deploy ended as $status before the swap; the site was never in maintenance."; exit 1 ;;
+            esac
+          done
+
+          if [ "$status" != "live" ]; then
+            body=$(jq -n --arg uri "$PAGE_URL" '{serviceDetails: {maintenanceMode: {enabled: true, uri: $uri}}}')
+            curl --fail-with-body --silent --show-error --output /dev/null -X PATCH "$API/services/$SERVICE_ID" \
+              -H "Authorization: Bearer $RENDER_API_KEY" \
+              -H "Content-Type: application/json" \
+              -d "$body"
+            echo "maintenance=on" >> "$GITHUB_OUTPUT"
+            echo "Maintenance page on"
+          fi
+
+      - name: Wait until the new version is live
+        if: steps.build.outputs.maintenance == 'on'
+        env:
+          DEPLOY_ID: ${{ steps.start.outputs.id }}
+        run: |
+          set -euo pipefail
+          while true; do
+            status=$(curl --fail-with-body --silent --show-error "$API/services/$SERVICE_ID/deploys/$DEPLOY_ID" \
+              -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
+            echo "$(date +%T) $status"
+            case "$status" in
+              pre_deploy_in_progress|update_in_progress) sleep 3 ;;
+              live) break ;;
+              *) echo "::error::Deploy ended as $status"; exit 1 ;;
+            esac
+          done
+
+      # Runs even if anything above failed or the job was cancelled, so the
+      # site never stays stuck on the maintenance page.
+      - name: Hide the maintenance page
+        if: always() && steps.build.outputs.maintenance == 'on'
+        run: |
+          set -euo pipefail
+          body=$(jq -n --arg uri "$PAGE_URL" '{serviceDetails: {maintenanceMode: {enabled: false, uri: $uri}}}')
+          for attempt in 1 2 3 4 5; do
+            if curl --fail-with-body --silent --show-error --output /dev/null -X PATCH "$API/services/$SERVICE_ID" \
+                -H "Authorization: Bearer $RENDER_API_KEY" \
+                -H "Content-Type: application/json" \
+                -d "$body"; then
+              echo "Maintenance page off"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Couldn't turn maintenance mode off: turn it off in Render (Settings -> Maintenance Mode)."
+          exit 1

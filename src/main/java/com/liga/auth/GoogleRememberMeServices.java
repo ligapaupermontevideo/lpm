@@ -29,6 +29,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Keeps a visitor signed in for {@link #VALIDITY} after they sign in with
@@ -58,11 +59,18 @@ class GoogleRememberMeServices implements RememberMeServices, LogoutHandler {
     private final byte[] signingKey;
     private final String tokenKey;
     private final Clock clock;
+    private final Consumer<OidcUser> onSignIn;
     private final ObjectMapper json = new ObjectMapper();
     private final Base64.Encoder base64 = Base64.getUrlEncoder().withoutPadding();
     private final Base64.Decoder unbase64 = Base64.getUrlDecoder();
 
     GoogleRememberMeServices(String googleClientSecret, Clock clock) {
+        this(googleClientSecret, clock, user -> { });
+    }
+
+    /** {@code onSignIn} hears about every sign-in the cookie brings back, e.g. to record it in users.json. */
+    GoogleRememberMeServices(String googleClientSecret, Clock clock, Consumer<OidcUser> onSignIn) {
+        this.onSignIn = onSignIn;
         this.signingKey = googleClientSecret == null || googleClientSecret.isBlank()
                 ? randomKey()
                 : hmac(googleClientSecret.getBytes(StandardCharsets.UTF_8), "lpm-remember-me");
@@ -89,6 +97,7 @@ class GoogleRememberMeServices implements RememberMeServices, LogoutHandler {
             return null;
         }
         setCookie(request, response, user);
+        onSignIn.accept(user);
         return new RememberMeAuthenticationToken(tokenKey, user, AUTHORITIES);
     }
 
@@ -117,6 +126,10 @@ class GoogleRememberMeServices implements RememberMeServices, LogoutHandler {
         putIfPresent(payload, "name", user.getFullName());
         putIfPresent(payload, "given_name", user.getGivenName());
         putIfPresent(payload, "email", user.getEmail());
+        // Roles trust an email for the fixed administrators only if Google verified it.
+        if (user.getEmailVerified() != null) {
+            payload.put("email_verified", user.getEmailVerified());
+        }
         putIfPresent(payload, "picture", user.getPicture());
         payload.put("exp", clock.instant().plus(VALIDITY).getEpochSecond());
         try {
