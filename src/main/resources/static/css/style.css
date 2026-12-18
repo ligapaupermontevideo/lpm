@@ -353,6 +353,17 @@ header {
     margin-top: 0.1rem;
 }
 
+.account-role {
+    display: inline-block;
+    margin-top: 0.4rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--color-accent-tint);
+    color: var(--color-accent-strong);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
 .account-link {
     display: flex;
     align-items: center;
@@ -367,6 +378,10 @@ header {
 
 .account-link:hover {
     color: var(--color-accent-strong);
+}
+
+.account-link + .account-link {
+    margin-top: 0.1rem;
 }
 
 .account-link + form .account-logout {
@@ -1860,6 +1875,139 @@ main {
     font-family: var(--font-display);
     background: var(--color-accent-tint);
     color: var(--color-accent-strong);
+}
+
+/* Organizers' panel (organizacion.html) and role administration
+   (admin-usuarios.html): one table per date / one table of accounts. */
+.organizer-date {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.organizer-date-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    font-size: 1.15rem;
+}
+
+.organizer-date-event,
+.organizer-date-summary {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.organizer-tag {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--color-accent-tint);
+    color: var(--color-accent-strong);
+    font-size: 0.7rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.organizer-actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.organizer-table td {
+    vertical-align: middle;
+}
+
+.organizer-table .my-signup-cancel-btn,
+.role-form button {
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8rem;
+}
+
+.role-form {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.role-form select {
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.8rem;
+}
+
+.role-fixed {
+    font-size: 0.8rem;
+    color: var(--color-text-secondary);
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.admin-intro {
+    color: var(--color-text-secondary);
+    font-size: 0.9rem;
+}
+
+/* On phones each row becomes a card: one "label: value" line per cell. */
+@media (max-width: 600px) {
+    .organizer-table thead {
+        display: none;
+    }
+
+    .organizer-table,
+    .organizer-table tbody,
+    .organizer-table tr,
+    .organizer-table td {
+        display: block;
+    }
+
+    .organizer-table tr {
+        padding: 0.6rem 0.9rem;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .organizer-table tr:last-child {
+        border-bottom: none;
+    }
+
+    .organizer-table td {
+        padding: 0.15rem 0;
+        border-bottom: none;
+    }
+
+    .organizer-table td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--color-text-secondary);
+    }
+
+    .organizer-table td:first-child {
+        font-weight: 600;
+    }
+
+    .organizer-table td:first-child::before {
+        content: none;
+    }
+
+    .organizer-actions {
+        text-align: left;
+        padding-top: 0.5rem !important;
+    }
 }
 
 /* Donations page (donaciones.html) */

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
+    <link rel="icon" th:href="@{/favicon-32x32.png}" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
+    <title>Liga Pauper Montevideo - Usuarios y roles</title>
+    <link rel="preload" th:href="@{/fonts/Beleren2016-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/Beleren2016SmallCaps-Bold.woff2}" as="font" type="font/woff2" crossorigin>
+    <script th:replace="~{fragments/layout :: theme-init}"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: header('Usuarios y roles')}"></header>
+
+<main>
+    <section class="reservas-section">
+        <p th:if="${errorMessage}" class="reserva-toast reserva-toast-error" th:text="${errorMessage}">Error</p>
+
+        <div th:if="${changedName}" class="reserva-toast reserva-toast-ok">
+            <p>
+                <strong th:text="${changedName}">Nombre</strong> ahora es
+                <strong th:text="${changedRole}">Organizador</strong>.
+            </p>
+        </div>
+
+        <p class="admin-intro">
+            Ac&aacute; aparece cada persona que entr&oacute; al sitio con Google. Todas empiezan como
+            <strong>Jugador</strong>. Un <strong>Organizador</strong> tambi&eacute;n ve el panel de
+            organizaci&oacute;n y puede cancelar cualquier inscripci&oacute;n; un
+            <strong>Administrador</strong> adem&aacute;s asigna roles. El cambio vale desde la
+            pr&oacute;xima p&aacute;gina que abra esa persona.
+        </p>
+
+        <div th:if="${#lists.isEmpty(users)}" class="no-events">
+            Todav&iacute;a nadie entr&oacute; con Google.
+        </div>
+
+        <table th:unless="${#lists.isEmpty(users)}" class="reservas-table organizer-table">
+            <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>&Uacute;ltimo ingreso</th>
+                <th>Rol</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="user : ${users}">
+                <td data-label="Nombre" th:text="${user.name}">Nombre</td>
+                <td data-label="Email" th:text="${user.email}">email</td>
+                <td data-label="Último ingreso" th:text="${#temporals.format(user.lastSignIn, 'dd/MM/yyyy HH:mm')}">16/12/2026 20:10</td>
+                <td class="organizer-actions">
+                    <form th:if="${user.editable}" method="post" th:action="@{/admin/usuarios/rol}" class="role-form">
+                        <input type="hidden" name="cuenta" th:value="${user.googleId}"/>
+                        <label class="visually-hidden" th:for="|rol-${user.googleId}|"
+                               th:text="|Rol de ${user.name}|">Rol</label>
+                        <select name="rol" th:id="|rol-${user.googleId}|">
+                            <option th:each="role : ${roles}" th:value="${role}" th:text="${role.label()}"
+                                    th:selected="${role == user.role}">Jugador</option>
+                        </select>
+                        <button type="submit" class="my-signup-cancel-btn">Guardar</button>
+                    </form>
+                    <span th:unless="${user.editable}" class="role-fixed" th:title="${user.lockedReason}">
+                        <span th:text="${user.role.label()}">Administrador</span>
+                        <span th:text="${user.lockedReason.startsWith('es tu') ? '(vos)' : '(fijo)'}">(fijo)</span>
+                    </span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+
+        <a class="back-home" th:href="@{/}">&larr; Volver al inicio</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+
+</body>
+</html>

@@ -22,11 +22,11 @@ image. See `.env.example` for the same list with explanations.
 | `GOOGLE_CALENDAR_ID`   | yes      | Public Google Calendar ID                                         |
 | `GOOGLE_API_KEY`       | yes      | Google API key with Calendar API enabled                          |
 | `LIGA_WHATSAPP_NUMBER` | yes      | WhatsApp number orders/reservations are sent to, digits only       |
-| `LIGA_ADMIN_TOKEN`     | no       | Shared secret for `/prestamo-mazos/reservas?token=...`; leave unset to disable that page |
 | `MOXFIELD_SYNC_TOKEN`  | no*      | Shared secret for `POST /internal/moxfield-decks-sync` — see "Keeping the deck list live" below |
 | `PORT` or `SERVER_PORT`| no       | Which port the container listens on; most hosts set `PORT` for you |
 | `GOOGLE_CLIENT_ID`     | no       | OAuth client ID for "Entrar con Google"; leave unset to turn sign-in off — see "Sign-in with Google" below |
 | `GOOGLE_CLIENT_SECRET` | no       | That OAuth client's secret |
+| `LIGA_ADMIN_EMAILS`    | no       | Comma-separated emails that are always Administrador when they sign in with Google — see "Roles" below |
 | `LIGA_CONTACT_EMAIL`   | no       | Contact email shown on `/privacidad` and `/condiciones` next to the WhatsApp link |
 | `LIGA_DATA_DIR`        | no       | Folder for the JSON data files (default `./data`, i.e. `/app/data` in the image); must be on persistent storage |
 
@@ -68,6 +68,23 @@ The app trusts the proxy's `X-Forwarded-Proto` (`server.forward-headers-strategy
 so it knows the site is on https: cookies get marked Secure and the
 redirect URI sent to Google starts with `https://`.
 
+## Roles
+
+Everyone who signs in with Google is recorded in `users.json` (in
+`LIGA_DATA_DIR`, next to the sign-ups) and starts as **Jugador**:
+
+| Role          | Can                                                                 |
+|---------------|---------------------------------------------------------------------|
+| Jugador       | Sign up, reserve decks, see and cancel their own sign-ups (`/mis-inscripciones`) |
+| Organizador   | Also the organizers' panel (`/organizacion`): every upcoming sign-up and deck reservation, and cancelling anyone's |
+| Administrador | Also assigning roles (`/admin/usuarios`)                            |
+
+Set `LIGA_ADMIN_EMAILS` to your own Google email (several, comma-separated,
+if you like). Those accounts are always Administrador and their role can't
+be changed from the site, so the league can't lock itself out. Sign in once,
+then give other people their role from **Usuarios y roles** in the account
+menu; a change applies from that person's next page.
+
 ## Keeping the deck list live (Moxfield + Cloudflare)
 
 `MoxfieldDeckService` fetches the league's decks straight from Moxfield on
@@ -103,7 +120,6 @@ docker run --rm -p 8080:8080 \
   -e GOOGLE_CALENDAR_ID=your-calendar-id@group.calendar.google.com \
   -e GOOGLE_API_KEY=your-api-key \
   -e LIGA_WHATSAPP_NUMBER=59800000000 \
-  -e LIGA_ADMIN_TOKEN=some-secret \
   lpm-app
 ```
 

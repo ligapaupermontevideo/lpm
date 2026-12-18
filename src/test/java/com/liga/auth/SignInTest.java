@@ -47,6 +47,9 @@ class SignInTest {
         @Autowired
         MockMvc mvc;
 
+        @Autowired
+        AccountStore accounts;
+
         @Test
         void everyPageStaysPublic() throws Exception {
             mvc.perform(get("/tokens")).andExpect(status().isOk());
@@ -110,6 +113,8 @@ class SignInTest {
                     .andExpect(content().string(allOf(
                             containsString("class=\"account-menu\""),
                             containsString("Juana Pérez"))));
+            assertThat(accounts.find("account-juana")).hasValueSatisfying(account ->
+                    assertThat(account.role()).isEqualTo(Role.JUGADOR));
         }
 
         @Test

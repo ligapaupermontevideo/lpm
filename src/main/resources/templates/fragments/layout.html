@@ -55,9 +55,19 @@
             <div class="account-panel">
                 <p class="account-name" th:text="${currentUser.name}">Nombre</p>
                 <p class="account-email" th:text="${currentUser.email}">email</p>
+                <p class="account-role" th:text="${currentRole.label()}">Jugador</p>
                 <a class="account-link" th:href="@{/mis-inscripciones}">
                     <span th:replace="~{fragments/icons :: icon('calendar')}"></span>
                     Mis inscripciones
+                </a>
+                <!-- Role-only pages (see com.liga.auth.Role). -->
+                <a th:if="${canOrganize}" class="account-link" th:href="@{/organizacion}">
+                    <span th:replace="~{fragments/icons :: icon('cards')}"></span>
+                    Panel de organizaci&oacute;n
+                </a>
+                <a th:if="${canAdminister}" class="account-link" th:href="@{/admin/usuarios}">
+                    <span th:replace="~{fragments/icons :: icon('users')}"></span>
+                    Usuarios y roles
                 </a>
                 <form method="post" th:action="@{/salir}">
                     <button type="submit" class="account-logout">
