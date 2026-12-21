@@ -31,13 +31,17 @@ jobs:
           SYNC_URL: ${{ secrets.MOXFIELD_SYNC_URL }}
           SYNC_TOKEN: ${{ secrets.MOXFIELD_SYNC_TOKEN }}
           MOXFIELD_USERNAME: ligapaupermontevideo
+        # nocache: Moxfield's responses are cached by Cloudflare for up to
+        # 15 minutes per exact URL (s-maxage=900), so the same URL every
+        # run could keep getting an old list without a just-added deck.
+        # A value that changes every run always gets a fresh answer.
         run: |
           set -euo pipefail
 
           curl --fail --silent --show-error \
             -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
             -H "Accept: application/json" \
-            "https://api2.moxfield.com/v2/decks/search?pageNumber=1&pageSize=100&sortType=updated&sortDirection=Descending&board=mainboard&authorUserNames=${MOXFIELD_USERNAME}" \
+            "https://api2.moxfield.com/v2/decks/search?pageNumber=1&pageSize=100&sortType=updated&sortDirection=Descending&board=mainboard&authorUserNames=${MOXFIELD_USERNAME}&nocache=$(date +%s)" \
             -o moxfield-decks.json
 
           curl --fail --silent --show-error \
