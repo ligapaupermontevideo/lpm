@@ -26,25 +26,41 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch decks from Moxfield and push them to the site
+      # nocache: Moxfield's responses are cached by Cloudflare for up to
+      # 15 minutes per exact URL (s-maxage=900), so the same URL every run
+      # could keep getting an old list without a just-added deck. A value
+      # that changes every run always gets a fresh answer. If the fresh
+      # request keeps failing (Moxfield itself answering 5xx), the cached
+      # list is still better than nothing, so fall back to it.
+      - name: Fetch decks from Moxfield
+        env:
+          MOXFIELD_USERNAME: ligapaupermontevideo
+        run: |
+          set -euo pipefail
+          url="https://api2.moxfield.com/v2/decks/search?pageNumber=1&pageSize=100&sortType=updated&sortDirection=Descending&board=mainboard&authorUserNames=${MOXFIELD_USERNAME}"
+          fetch() {
+            curl --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 5 \
+              -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
+              -H "Accept: application/json" \
+              "$1" -o moxfield-decks.json
+          }
+          if fetch "${url}&nocache=$(date +%s)"; then
+            echo "Fresh list from Moxfield"
+          else
+            echo "::warning::Moxfield's fresh list failed; using its cached one (can be up to 15 minutes old)."
+            fetch "$url"
+          fi
+          echo "$(jq '.data | length' moxfield-decks.json) decks"
+
+      # Retries for a few minutes: the site answers 502 while Render
+      # restarts it during a deploy.
+      - name: Push them to the site
         env:
           SYNC_URL: ${{ secrets.MOXFIELD_SYNC_URL }}
           SYNC_TOKEN: ${{ secrets.MOXFIELD_SYNC_TOKEN }}
-          MOXFIELD_USERNAME: ligapaupermontevideo
-        # nocache: Moxfield's responses are cached by Cloudflare for up to
-        # 15 minutes per exact URL (s-maxage=900), so the same URL every
-        # run could keep getting an old list without a just-added deck.
-        # A value that changes every run always gets a fresh answer.
         run: |
           set -euo pipefail
-
-          curl --fail --silent --show-error \
-            -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36" \
-            -H "Accept: application/json" \
-            "https://api2.moxfield.com/v2/decks/search?pageNumber=1&pageSize=100&sortType=updated&sortDirection=Descending&board=mainboard&authorUserNames=${MOXFIELD_USERNAME}&nocache=$(date +%s)" \
-            -o moxfield-decks.json
-
-          curl --fail --silent --show-error \
+          curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 30 \
             -X POST "${SYNC_URL}?token=${SYNC_TOKEN}" \
             -H "Content-Type: application/json" \
             --data-binary @moxfield-decks.json
