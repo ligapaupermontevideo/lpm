@@ -110,8 +110,13 @@ public class MoxfieldDeckService {
     // shelling out to curl.
     List<Deck> fetchFromMoxfield() {
         try {
+            // nocache: Cloudflare keeps Moxfield's answer for an exact URL
+            // up to 15 minutes (s-maxage=900), so a deck added or made
+            // private meanwhile wouldn't show. A new value each call
+            // always gets the current list.
             String url = "https://api2.moxfield.com/v2/decks/search?pageNumber=1&pageSize=100"
-                    + "&sortType=updated&sortDirection=Descending&board=mainboard&authorUserNames=" + userName;
+                    + "&sortType=updated&sortDirection=Descending&board=mainboard&authorUserNames=" + userName
+                    + "&nocache=" + System.currentTimeMillis();
 
             // --fail: a Cloudflare block or any other HTTP error status
             // becomes a non-zero exit instead of "successfully" returning
