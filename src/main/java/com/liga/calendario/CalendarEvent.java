@@ -11,7 +11,7 @@ public class CalendarEvent {
     // A league organizer can put this marker anywhere in an event's title,
     // directly in Google Calendar, to make that date always open for
     // sign-up instead of only during its own nearest Monday-Sunday week
-    // (see CalendarController#registrableEventsByDate). It's stripped from
+    // (see RegistrableDatesService). It's stripped from
     // the title wherever it's shown — see getDisplayTitle().
     private static final Pattern PINNED_MARKER = Pattern.compile("\\[especial\\]", Pattern.CASE_INSENSITIVE);
 
@@ -54,7 +54,7 @@ public class CalendarEvent {
     // True for an event from the main league calendar (google.calendar.id),
     // false for one from an additional calendar (see CalendarProperties).
     // Those extra calendars are informational only — see
-    // CalendarController#registrableEventsByDate — so defaulting to true
+    // RegistrableDatesService — so defaulting to true
     // keeps every existing caller (including tests that never touch this
     // field) behaving as a signup-eligible, primary-calendar event.
     private boolean fromPrimaryCalendar = true;
@@ -101,6 +101,13 @@ public class CalendarEvent {
 
     public String getLocation() { return location; }
     public void setLocation(String location) { this.location = location; }
+
+    /** The store's name: the location up to its first comma, before the street address. Null if there's none. */
+    public String getVenue() {
+        if (location == null) return null;
+        String venue = location.split(",", 2)[0].trim();
+        return venue.isEmpty() ? null : venue;
+    }
 
     public LocalDateTime getStart() { return start; }
     public void setStart(LocalDateTime start) { this.start = start; }

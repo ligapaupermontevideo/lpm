@@ -1,9 +1,6 @@
 package com.liga.calendario;
 
-import com.liga.mazos.Deck;
-import com.liga.mazos.DeckReservation;
 import com.liga.mazos.DeckReservationStore;
-import com.liga.mazos.MoxfieldDeckService;
 import com.liga.shared.SectionAccess;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,6 +14,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Renders the month grid at {@code /calendario}. Signing up and reserving a
@@ -31,18 +30,16 @@ public class CalendarController {
     private final Clock clock;
     private final EventSignupStore signupStore;
     private final DeckReservationStore reservationStore;
-    private final MoxfieldDeckService deckService;
     private final RegistrableDatesService registrableDatesService;
 
     public CalendarController(GoogleCalendarService calendarService, SectionAccess sectionAccess, Clock clock,
                                EventSignupStore signupStore, DeckReservationStore reservationStore,
-                               MoxfieldDeckService deckService, RegistrableDatesService registrableDatesService) {
+                               RegistrableDatesService registrableDatesService) {
         this.calendarService = calendarService;
         this.sectionAccess = sectionAccess;
         this.clock = clock;
         this.signupStore = signupStore;
         this.reservationStore = reservationStore;
-        this.deckService = deckService;
         this.registrableDatesService = registrableDatesService;
     }
 
@@ -72,9 +69,10 @@ public class CalendarController {
         model.addAttribute("prevMonth", previous.getMonthValue());
         model.addAttribute("nextYear", next.getYear());
         model.addAttribute("nextMonth", next.getMonthValue());
-        model.addAttribute("signupUrls", buildSignupUrls(monthView));
+        RegistrableDatesService.Schedule schedule = registrableDatesService.schedule();
+        model.addAttribute("signupUrls", buildSignupUrls(monthView, schedule.open()));
         model.addAttribute("hasEventsThisMonth", hasEventsThisMonth(monthView));
-        model.addAttribute("signupsByDate", signupInfoByDate());
+        model.addAttribute("signupsByDate", signupInfoByDate(schedule));
         return "index";
     }
 
@@ -91,13 +89,14 @@ public class CalendarController {
     // show it directly on the day cell — only for dates currently open for
     // sign-up (see RegistrableDatesService). A date with an official event
     // that falls outside that window still shows on the grid as
-    // informational (dot + tooltip), just without a sign-up badge.
-    private Map<LocalDate, String> buildSignupUrls(CalendarMonthView month) {
-        Map<LocalDate, CalendarEvent> registrable = registrableDatesService.registrableEventsByDate();
+    // informational (dot + tooltip), just without a sign-up badge. On a day
+    // with several events, the form asks which one.
+    private Map<LocalDate, String> buildSignupUrls(CalendarMonthView month, List<LeagueEvent> open) {
+        Set<LocalDate> openDates = open.stream().map(LeagueEvent::date).collect(Collectors.toSet());
         Map<LocalDate, String> urls = new LinkedHashMap<>();
         for (List<CalendarDay> week : month.getWeeks()) {
             for (CalendarDay day : week) {
-                if (registrable.containsKey(day.getDate())) {
+                if (openDates.contains(day.getDate())) {
                     urls.put(day.getDate(), "/calendario/anotarse?fecha=" + day.getDate());
                 }
             }
@@ -105,38 +104,36 @@ public class CalendarController {
         return urls;
     }
 
-    // Who's signed up for each date, and with which deck (colors included,
-    // so the calendar can show its mana pips the same way the deck list
-    // does), so the calendar can show it publicly — but only while the date
-    // hasn't passed yet; once it has, the list of attendees is no longer
-    // useful to show and just clutters old days.
-    private Map<LocalDate, List<AttendeeInfo>> signupInfoByDate() {
+    // Who's signed up for each date's events, so the calendar can show it
+    // publicly — but only while the date hasn't passed yet; once it has, the
+    // list of attendees is no longer useful to show and just clutters old
+    // days. It says whether each one reserved a league deck but never which:
+    // that would tell their opponents what they'll play. Only the
+    // organizers' panel shows it.
+    private Map<LocalDate, List<AttendeeGroup>> signupInfoByDate(RegistrableDatesService.Schedule schedule) {
         LocalDate today = LocalDate.now(clock);
-        Map<String, DeckReservation> reservationByPlayerAndDate = new LinkedHashMap<>();
-        reservationStore.all().forEach(reservation ->
-                reservationByPlayerAndDate.put(reservation.playerKey() + "|" + reservation.date(), reservation));
-
-        Map<LocalDate, List<AttendeeInfo>> byDate = new LinkedHashMap<>();
-        signupStore.all().stream()
+        List<EventSignup> upcoming = signupStore.all().stream()
                 .filter(signup -> !signup.date().isBefore(today))
-                .forEach(signup -> {
-                    DeckReservation reservation = reservationByPlayerAndDate.get(signup.playerKey() + "|" + signup.date());
-                    String deck = reservation != null ? reservation.deckName() : "Propio Deck";
-                    List<String> deckColors = reservation != null ? colorsOf(reservation.deckId()) : List.of();
-                    byDate.computeIfAbsent(signup.date(), d -> new ArrayList<>())
-                            .add(new AttendeeInfo(signup.fullName(), deck, deckColors));
-                });
+                .toList();
+
+        Map<LocalDate, List<AttendeeGroup>> byDate = new LinkedHashMap<>();
+        for (SignupGroup group : schedule.group(upcoming)) {
+            byDate.computeIfAbsent(group.date(), date -> new ArrayList<>())
+                    .add(new AttendeeGroup(group.onlyOfDay() ? null : group.placeLabel(),
+                            group.signups().stream().map(this::toAttendee).toList()));
+        }
         return byDate;
     }
 
-    private List<String> colorsOf(String deckId) {
-        return deckService.getDecks().stream()
-                .filter(deck -> deck.id().equals(deckId))
-                .findFirst()
-                .map(Deck::colors)
-                .orElse(List.of());
+    private AttendeeInfo toAttendee(EventSignup signup) {
+        boolean reserved = reservationStore.find(signup.playerKey(), signup.date(), signup.eventId()).isPresent();
+        return new AttendeeInfo(signup.fullName(), reserved ? "Mazo reservado" : "Mazo propio");
     }
 
-    public record AttendeeInfo(String fullName, String deck, List<String> deckColors) {
+    /** Who's signed up for one event; {@code place} is null unless the day has several. */
+    public record AttendeeGroup(String place, List<AttendeeInfo> attendees) {
+    }
+
+    public record AttendeeInfo(String fullName, String deck) {
     }
 }

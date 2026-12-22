@@ -99,7 +99,7 @@ class RbacTest {
                         .param("fecha", fecha.toString()).param("jugador", cedula))
                 .andExpect(status().isForbidden());
 
-        assertThat(signupStore.isSignedUp(cedula, fecha)).isTrue();
+        assertThat(signupStore.find(cedula, fecha, null)).isPresent();
     }
 
     @Test
@@ -137,6 +137,22 @@ class RbacTest {
     }
 
     @Test
+    void thePublicCalendarSaysADeckIsReservedButNeverWhich() throws Exception {
+        String cedula = guestSignsUp("Greta Guest");
+        Deck deck = DeckCatalog.ALL.get(2);
+        reservationStore.reserve(new DeckReservation(cedula, "Greta Guest", deck.id(), deck.name(), fecha,
+                LocalDateTime.now()));
+
+        mvc.perform(get("/calendario").param("year", "" + fecha.getYear()).param("month", "" + fecha.getMonthValue()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Greta Guest - Mazo reservado"),
+                        not(containsString(deck.name())))));
+        mvc.perform(get("/organizacion").with(olga()))
+                .andExpect(content().string(allOf(containsString("Mazos para llevar:"), containsString(deck.name()))));
+    }
+
+    @Test
     void organizersCanCancelAGuestsSignupAndFreeTheDeck() throws Exception {
         String cedula = guestSignsUp("Gina Guest");
         Deck deck = DeckCatalog.ALL.get(1);
@@ -147,8 +163,8 @@ class RbacTest {
                         .param("fecha", fecha.toString()).param("jugador", cedula))
                 .andExpect(redirectedUrl("/organizacion"));
 
-        assertThat(signupStore.isSignedUp(cedula, fecha)).isFalse();
-        assertThat(reservationStore.forPlayerOn(cedula, fecha)).isEmpty();
+        assertThat(signupStore.find(cedula, fecha, null)).isEmpty();
+        assertThat(reservationStore.find(cedula, fecha, null)).isEmpty();
     }
 
     @Test

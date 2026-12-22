@@ -4,7 +4,6 @@ import com.liga.mazos.Deck;
 import com.liga.mazos.DeckCatalog;
 import com.liga.mazos.DeckReservation;
 import com.liga.mazos.DeckReservationStore;
-import com.liga.mazos.MoxfieldDeckService;
 import com.liga.shared.SectionAccess;
 import com.liga.shared.SectionProperties;
 import org.junit.jupiter.api.Test;
@@ -310,12 +309,12 @@ class CalendarControllerTest {
         controller.index(2026, 10, model);
 
         @SuppressWarnings("unchecked")
-        Map<LocalDate, List<CalendarController.AttendeeInfo>> signupsByDate =
-                (Map<LocalDate, List<CalendarController.AttendeeInfo>>) model.getAttribute("signupsByDate");
-        assertThat(signupsByDate.get(today))
+        Map<LocalDate, List<CalendarController.AttendeeGroup>> signupsByDate =
+                (Map<LocalDate, List<CalendarController.AttendeeGroup>>) model.getAttribute("signupsByDate");
+        assertThat(signupsByDate.get(today).get(0).attendees())
                 .extracting(CalendarController.AttendeeInfo::fullName)
                 .containsExactly("Juan Perez", "Ana Lopez");
-        assertThat(signupsByDate.get(future))
+        assertThat(signupsByDate.get(future).get(0).attendees())
                 .extracting(CalendarController.AttendeeInfo::fullName)
                 .containsExactly("Pedro Gomez");
     }
@@ -332,13 +331,13 @@ class CalendarControllerTest {
         controller.index(2026, 10, model);
 
         @SuppressWarnings("unchecked")
-        Map<LocalDate, List<CalendarController.AttendeeInfo>> signupsByDate =
-                (Map<LocalDate, List<CalendarController.AttendeeInfo>>) model.getAttribute("signupsByDate");
+        Map<LocalDate, List<CalendarController.AttendeeGroup>> signupsByDate =
+                (Map<LocalDate, List<CalendarController.AttendeeGroup>>) model.getAttribute("signupsByDate");
         assertThat(signupsByDate).doesNotContainKey(past);
     }
 
     @Test
-    void indexShowsTheReservedDeckNameForAnAttendeeWhoReservedOne() {
+    void indexSaysAnAttendeeReservedADeckButNotWhichOne() {
         when(calendarService.getEvents(any(), any())).thenReturn(List.of());
         EventSignupStore store = new EventSignupStore();
         LocalDate today = LocalDate.of(2026, 10, 10);
@@ -352,10 +351,10 @@ class CalendarControllerTest {
         controller.index(2026, 10, model);
 
         @SuppressWarnings("unchecked")
-        Map<LocalDate, List<CalendarController.AttendeeInfo>> signupsByDate =
-                (Map<LocalDate, List<CalendarController.AttendeeInfo>>) model.getAttribute("signupsByDate");
-        assertThat(signupsByDate.get(today))
-                .containsExactly(new CalendarController.AttendeeInfo("Juan Perez", deck.name(), deck.colors()));
+        Map<LocalDate, List<CalendarController.AttendeeGroup>> signupsByDate =
+                (Map<LocalDate, List<CalendarController.AttendeeGroup>>) model.getAttribute("signupsByDate");
+        assertThat(signupsByDate.get(today).get(0).attendees())
+                .containsExactly(new CalendarController.AttendeeInfo("Juan Perez", "Mazo reservado"));
     }
 
     @Test
@@ -370,10 +369,10 @@ class CalendarControllerTest {
         controller.index(2026, 10, model);
 
         @SuppressWarnings("unchecked")
-        Map<LocalDate, List<CalendarController.AttendeeInfo>> signupsByDate =
-                (Map<LocalDate, List<CalendarController.AttendeeInfo>>) model.getAttribute("signupsByDate");
-        assertThat(signupsByDate.get(today))
-                .containsExactly(new CalendarController.AttendeeInfo("Juan Perez", "Propio Deck", List.of()));
+        Map<LocalDate, List<CalendarController.AttendeeGroup>> signupsByDate =
+                (Map<LocalDate, List<CalendarController.AttendeeGroup>>) model.getAttribute("signupsByDate");
+        assertThat(signupsByDate.get(today).get(0).attendees())
+                .containsExactly(new CalendarController.AttendeeInfo("Juan Perez", "Mazo propio"));
     }
 
     @Test
@@ -381,7 +380,7 @@ class CalendarControllerTest {
         SectionProperties properties = new SectionProperties();
         properties.setEnabled(Map.of("calendario", false));
         CalendarController controller = new CalendarController(calendarService, new SectionAccess(properties),
-                Clock.systemDefaultZone(), new EventSignupStore(), new DeckReservationStore(), stubDeckService(),
+                Clock.systemDefaultZone(), new EventSignupStore(), new DeckReservationStore(), 
                 new RegistrableDatesService(calendarService, Clock.systemDefaultZone()));
         Model model = new ConcurrentModel();
 
@@ -423,19 +422,7 @@ class CalendarControllerTest {
 
     private CalendarController controllerWithStores(EventSignupStore signupStore, DeckReservationStore reservationStore, Clock clock) {
         return new CalendarController(calendarService, new SectionAccess(new SectionProperties()), clock,
-                signupStore, reservationStore, stubDeckService(), new RegistrableDatesService(calendarService, clock));
-    }
-
-    // A fixed, non-network-dependent stand-in for MoxfieldDeckService, so
-    // these tests keep using DeckCatalog.ALL as deterministic fixture data
-    // without actually shelling out to curl.
-    private MoxfieldDeckService stubDeckService() {
-        return new MoxfieldDeckService() {
-            @Override
-            public List<Deck> getDecks() {
-                return DeckCatalog.ALL;
-            }
-        };
+                signupStore, reservationStore,  new RegistrableDatesService(calendarService, clock));
     }
 
     private Clock fixedClockAt(LocalDate date) {

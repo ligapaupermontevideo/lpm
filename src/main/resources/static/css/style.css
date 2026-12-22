@@ -1901,6 +1901,11 @@ main {
     color: var(--color-text-secondary);
 }
 
+.organizer-decks {
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+}
+
 .organizer-tag {
     display: inline-block;
     margin-left: 0.35rem;
@@ -2565,21 +2570,6 @@ main {
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
-}
-
-.tooltip-signups-list .deck-colors,
-.agenda-signups-list .deck-colors {
-    display: inline-flex;
-    flex-shrink: 0;
-    gap: 0.2rem;
-    vertical-align: middle;
-    margin-left: 0.3rem;
-}
-
-.tooltip-signups-list .mana-pip,
-.agenda-signups-list .mana-pip {
-    width: 0.85rem;
-    height: 0.85rem;
 }
 
 /* Footer */

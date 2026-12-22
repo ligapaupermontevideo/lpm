@@ -10,7 +10,10 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
 /**
  * Holds every sign-up made through the site for the league's official
@@ -57,12 +60,23 @@ public class EventSignupStore {
     }
 
     /**
-     * One sign-up per person per date: a guest by cédula, a Google account
+     * One sign-up per person per event: a guest by cédula, a Google account
      * by account (see {@link com.liga.shared.Player#key}).
      */
     public SignUpResult signUp(EventSignup signup) {
+        return signUp(signup, existing -> existing.date().equals(signup.date())
+                && Objects.equals(existing.eventId(), signup.eventId()));
+    }
+
+    /** Same, also recognizing this event's sign-ups saved without its id (see {@link LeagueEvent#matches}). */
+    public SignUpResult signUp(EventSignup signup, LeagueEvent event) {
+        return signUp(signup, event::matches);
+    }
+
+    private SignUpResult signUp(EventSignup signup, Predicate<EventSignup> sameEvent) {
         synchronized (lock) {
-            if (isSignedUp(signup.playerKey(), signup.date())) {
+            if (signups.stream().anyMatch(existing ->
+                    existing.playerKey().equals(signup.playerKey()) && sameEvent.test(existing))) {
                 return SignUpResult.ALREADY_SIGNED_UP;
             }
             signups.add(signup);
@@ -75,25 +89,37 @@ public class EventSignupStore {
 
     /**
      * Read-only check for whether this person ({@link com.liga.shared.Player#key})
-     * is already signed up for this date, without recording anything — lets
+     * is already signed up for this event, without recording anything — lets
      * a caller validate before committing to a longer flow (e.g. picking a
      * deck to reserve) without a throwaway write.
      */
-    public boolean isSignedUp(String playerKey, LocalDate date) {
-        return signups.stream().anyMatch(existing -> existing.date().equals(date) && existing.playerKey().equals(playerKey));
+    public boolean isSignedUp(String playerKey, LeagueEvent event) {
+        return signups.stream().anyMatch(existing ->
+                existing.playerKey().equals(playerKey) && event.matches(existing));
     }
 
     /**
-     * Removes this person's sign-up for this date, if there is one.
-     * Returns whether one was removed.
+     * This person's sign-up with exactly this date and event id (null for
+     * one saved without an id), if there is one.
      */
-    public boolean cancel(String playerKey, LocalDate date) {
+    public Optional<EventSignup> find(String playerKey, LocalDate date, String eventId) {
+        return signups.stream()
+                .filter(signup -> signup.playerKey().equals(playerKey) && signup.date().equals(date)
+                        && Objects.equals(signup.eventId(), eventId))
+                .findFirst();
+    }
+
+    /** Removes the sign-up {@link #find} returns, and returns it. */
+    public Optional<EventSignup> cancel(String playerKey, LocalDate date, String eventId) {
         synchronized (lock) {
-            boolean removed = signups.removeIf(signup -> signup.date().equals(date) && signup.playerKey().equals(playerKey));
-            if (removed && fileStore != null) {
-                fileStore.writeAll(signups);
-            }
-            return removed;
+            Optional<EventSignup> found = find(playerKey, date, eventId);
+            found.ifPresent(signup -> {
+                signups.remove(signup);
+                if (fileStore != null) {
+                    fileStore.writeAll(signups);
+                }
+            });
+            return found;
         }
     }
 
@@ -102,9 +128,9 @@ public class EventSignupStore {
         return all().stream().filter(signup -> signup.playerKey().equals(playerKey)).toList();
     }
 
-    /** How many people are signed up for this date. */
-    public long countFor(LocalDate date) {
-        return signups.stream().filter(signup -> signup.date().equals(date)).count();
+    /** How many people are signed up for this event. */
+    public long countFor(LeagueEvent event) {
+        return signups.stream().filter(event::matches).count();
     }
 
     public List<EventSignup> all() {

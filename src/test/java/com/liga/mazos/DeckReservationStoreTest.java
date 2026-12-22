@@ -67,14 +67,13 @@ class DeckReservationStoreTest {
     }
 
     @Test
-    void reservedDeckIdsByDateGroupsByDate() {
+    void reservedDeckIdsAreOnlyThatDates() {
         store.reserve(reservation("12345672", "deck-1", date));
         store.reserve(reservation("41234563", "deck-2", date));
-        store.reserve(reservation("33534165", "deck-1", otherDate));
+        store.reserve(reservation("33534165", "deck-3", otherDate));
 
-        assertThat(store.reservedDeckIdsByDate())
-                .containsEntry(date, java.util.Set.of("deck-1", "deck-2"))
-                .containsEntry(otherDate, java.util.Set.of("deck-1"));
+        assertThat(store.reservedDeckIds(date)).containsExactlyInAnyOrder("deck-1", "deck-2");
+        assertThat(store.reservedDeckIds(otherDate)).containsExactly("deck-3");
     }
 
     @Test

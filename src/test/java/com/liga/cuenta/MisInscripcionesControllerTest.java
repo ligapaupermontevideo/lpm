@@ -60,7 +60,7 @@ class MisInscripcionesControllerTest {
     void guestsCannotCancelAnything() {
         signupStore.signUp(new EventSignup("12345672", "Juan Perez", NEXT_WEEK, "Fecha Oficial", LocalDateTime.now()));
 
-        String view = controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, new RedirectAttributesModelMap(), null);
+        String view = controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, null, new RedirectAttributesModelMap(), null);
 
         assertThat(view).isEqualTo("redirect:/entrar?volver=/mis-inscripciones");
         assertThat(signupStore.all()).hasSize(1);
@@ -79,8 +79,10 @@ class MisInscripcionesControllerTest {
 
         assertThat(view).isEqualTo("mis-inscripciones");
         assertThat(signups(model)).containsExactly(
-                new MisInscripcionesController.MySignup(TODAY, "Miércoles 16 de diciembre", "Fecha Oficial", null, true),
-                new MisInscripcionesController.MySignup(NEXT_WEEK, "Miércoles 23 de diciembre", "Fecha Oficial", deck.name(), true));
+                new MisInscripcionesController.MySignup(TODAY, null, "Miércoles 16 de diciembre", null,
+                        "Miércoles 16 de diciembre", "Fecha Oficial", null, true),
+                new MisInscripcionesController.MySignup(NEXT_WEEK, null, "Miércoles 23 de diciembre", null,
+                        "Miércoles 23 de diciembre", "Fecha Oficial", deck.name(), true));
     }
 
     @Test
@@ -100,7 +102,7 @@ class MisInscripcionesControllerTest {
         reservationStore.reserve(DeckReservation.of(anaPlayer, deck, NEXT_WEEK, LocalDateTime.now()));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, redirectAttributes, ana);
+        String view = controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, null, redirectAttributes, ana);
 
         assertThat(view).isEqualTo("redirect:/mis-inscripciones");
         assertThat(signupStore.all()).isEmpty();
@@ -115,7 +117,7 @@ class MisInscripcionesControllerTest {
         signupStore.signUp(new EventSignup("12345672", "Juan Perez", NEXT_WEEK, "Fecha Oficial", LocalDateTime.now()));
         reservationStore.reserve(new DeckReservation("12345672", "Juan Perez", deck.id(), deck.name(), NEXT_WEEK, LocalDateTime.now()));
 
-        controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, new RedirectAttributesModelMap(), ana);
+        controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, null, new RedirectAttributesModelMap(), ana);
 
         assertThat(signupStore.all()).singleElement()
                 .satisfies(signup -> assertThat(signup.cedula()).isEqualTo("12345672"));
@@ -127,7 +129,7 @@ class MisInscripcionesControllerTest {
         signUpAna(TODAY);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controllerAt(LocalTime.of(18, 30)).cancel(TODAY, redirectAttributes, ana);
+        controllerAt(LocalTime.of(18, 30)).cancel(TODAY, null, redirectAttributes, ana);
 
         assertThat(signupStore.all()).hasSize(1);
         assertThat((String) redirectAttributes.getFlashAttributes().get("errorMessage"))
@@ -138,7 +140,7 @@ class MisInscripcionesControllerTest {
     void cancellingADateThePlayerIsNotSignedUpForSaysSo() {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, redirectAttributes, ana);
+        controllerAt(LocalTime.NOON).cancel(NEXT_WEEK, null, redirectAttributes, ana);
 
         assertThat((String) redirectAttributes.getFlashAttributes().get("errorMessage"))
                 .isEqualTo("No tenes una inscripcion para el Miércoles 23 de diciembre.");

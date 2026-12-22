@@ -1,8 +1,8 @@
 package com.liga.mazos;
 
-import com.liga.calendario.CalendarEvent;
 import com.liga.calendario.EventSignup;
 import com.liga.calendario.EventSignupStore;
+import com.liga.calendario.LeagueEvent;
 import com.liga.calendario.RegistrableDatesService;
 import com.liga.calendario.WhatsAppLinkBuilder;
 import com.liga.shared.CedulaValidator;
@@ -21,7 +21,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Set;
 
 /**
  * The actual "reserva de deck" page at
@@ -59,43 +58,44 @@ public class DeckReservaController {
     }
 
     @GetMapping("/calendario/anotarse/deck/reservar")
-    public String deckList(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha, Model model,
+    public String deckList(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                           @RequestParam(required = false) String evento, Model model,
                            @AuthenticationPrincipal OidcUser user) {
         sectionAccess.requireEnabled("/calendario");
 
-        String nombre;
-        String cedula;
+        Player player;
         if (user != null) {
-            nombre = Player.of(user).fullName();
-            cedula = null;
+            player = Player.of(user);
         } else {
-            nombre = (String) model.getAttribute("signupNombre");
-            cedula = (String) model.getAttribute("signupCedula");
+            String nombre = (String) model.getAttribute("signupNombre");
+            String cedula = (String) model.getAttribute("signupCedula");
             if (nombre == null || cedula == null) {
-                return redirectToSignupForm(fecha);
+                return redirectToSignupForm(LeagueEvent.query(fecha, evento));
             }
+            player = Player.guest(nombre, cedula);
         }
 
-        CalendarEvent event = registrableDatesService.registrableEventsByDate().get(fecha);
-        if (event == null || event.isNoDecks()) {
-            return redirectToSignupForm(fecha);
+        LeagueEvent event = registrableDatesService.schedule().findOpen(fecha, evento).orElse(null);
+        if (event == null || event.event().isNoDecks()) {
+            return redirectToSignupForm(LeagueEvent.query(fecha, evento));
         }
 
-        Set<String> reservedDeckIds = reservationStore.reservedDeckIdsByDate().getOrDefault(fecha, Set.of());
-
-        model.addAttribute("fecha", fecha);
-        model.addAttribute("fechaLabel", registrableDatesService.toDateOption(fecha).label());
-        model.addAttribute("nombre", nombre);
-        model.addAttribute("cedula", cedula);
+        model.addAttribute("fecha", event.date());
+        model.addAttribute("evento", event.id());
+        model.addAttribute("signupFormUrl", "/calendario/anotarse" + event.query());
+        model.addAttribute("fechaLabel", registrableDatesService.toEventOption(event).label());
+        model.addAttribute("nombre", player.fullName());
+        model.addAttribute("cedula", player.cedula());
         model.addAttribute("decks", deckService.getDecks());
-        model.addAttribute("reservedDeckIds", reservedDeckIds);
+        model.addAttribute("reservedDeckIds", reservationStore.reservedDeckIds(event.date()));
         return "anotarse-deck-reservar";
     }
 
     @PostMapping("/calendario/anotarse/deck/reservar")
     public String reserveDeck(@RequestParam(required = false) String nombre,
                                @RequestParam(required = false) String cedula,
-                               @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                               @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                               @RequestParam(required = false) String evento,
                                @RequestParam String deckId,
                                RedirectAttributes redirectAttributes,
                                @AuthenticationPrincipal OidcUser user) {
@@ -108,72 +108,72 @@ public class DeckReservaController {
             String fullName = nombre == null ? "" : nombre.trim();
             if (fullName.isEmpty() || !CedulaValidator.isValid(cedula)) {
                 redirectAttributes.addFlashAttribute("errorMessage", "Volve a anotarte, tus datos no son validos.");
-                return redirectToSignupForm(fecha);
+                return redirectToSignupForm(LeagueEvent.query(fecha, evento));
             }
             player = Player.guest(fullName, CedulaValidator.normalize(cedula));
         }
 
-        CalendarEvent event = registrableDatesService.registrableEventsByDate().get(fecha);
+        LeagueEvent event = registrableDatesService.schedule().findOpen(fecha, evento).orElse(null);
         if (event == null) {
             redirectAttributes.addFlashAttribute("errorMessage", "Esa fecha ya no esta disponible.");
-            return redirectToSignupForm(fecha);
+            return redirectToSignupForm(LeagueEvent.query(fecha, evento));
         }
 
-        if (event.isNoDecks()) {
+        if (event.event().isNoDecks()) {
             redirectAttributes.addFlashAttribute("errorMessage",
-                    "Para esta fecha no se pueden reservar decks de la liga, tenes que llevar el tuyo.");
-            return redirectToSignupForm(fecha);
+                    "Para esta fecha no se pueden reservar mazos de la liga, tenes que llevar el tuyo.");
+            return redirectToSignupForm(LeagueEvent.query(fecha, evento));
         }
 
-        if (signupStore.isSignedUp(player.key(), fecha)) {
+        if (signupStore.isSignedUp(player.key(), event)) {
             redirectAttributes.addFlashAttribute("errorMessage", "Ya estas anotado para esa fecha.");
-            return redirectToSignupForm(fecha);
+            return redirectToSignupForm(LeagueEvent.query(fecha, evento));
         }
 
         Deck deck = deckService.getDecks().stream().filter(d -> d.id().equals(deckId)).findFirst().orElse(null);
         if (deck == null) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Ese deck ya no esta disponible.");
-            return redirectToDeckList(player, fecha, redirectAttributes);
+            redirectAttributes.addFlashAttribute("errorMessage", "Ese mazo ya no esta disponible.");
+            return redirectToDeckList(player, event, redirectAttributes);
         }
 
-        DeckReservation reservation = DeckReservation.of(player, deck, fecha, LocalDateTime.now(clock));
+        DeckReservation reservation = DeckReservation.of(player, deck, event, LocalDateTime.now(clock));
 
         DeckReservationStore.ReserveResult result = reservationStore.reserve(reservation);
         switch (result) {
             case PERSON_ALREADY_RESERVED -> {
                 redirectAttributes.addFlashAttribute("errorMessage", "Ya tenes una reserva para esa fecha.");
-                return redirectToDeckList(player, fecha, redirectAttributes);
+                return redirectToDeckList(player, event, redirectAttributes);
             }
             case DECK_ALREADY_TAKEN -> {
-                redirectAttributes.addFlashAttribute("errorMessage", "Ese deck ya fue reservado para esa fecha. Elegi otro.");
-                return redirectToDeckList(player, fecha, redirectAttributes);
+                redirectAttributes.addFlashAttribute("errorMessage", "Ese mazo ya fue reservado para esa fecha. Elegi otro.");
+                return redirectToDeckList(player, event, redirectAttributes);
             }
             case OK -> {
                 // The sign-up itself is only recorded now, once the deck is
                 // actually secured — see AnotarseController#signUp for why.
-                signupStore.signUp(EventSignup.of(player, fecha, event.getDisplayTitle(), LocalDateTime.now(clock)));
-                redirectAttributes.addFlashAttribute("confirmedDate", registrableDatesService.toDateOption(fecha).label());
+                signupStore.signUp(EventSignup.of(player, event, LocalDateTime.now(clock)), event);
+                redirectAttributes.addFlashAttribute("confirmedDate", registrableDatesService.toEventOption(event).label());
                 redirectAttributes.addFlashAttribute("confirmedDeck", deck.name());
                 if (whatsAppLinkBuilder.isEnabled()) {
                     redirectAttributes.addFlashAttribute("whatsappUrl",
-                            whatsAppLinkBuilder.confirmationUrl(event, player, deck.name()));
+                            whatsAppLinkBuilder.confirmationUrl(event.event(), player, deck.name()));
                 }
             }
         }
-        return redirectToSignupForm(fecha);
+        return redirectToSignupForm(LeagueEvent.query(fecha, evento));
     }
 
-    private String redirectToSignupForm(LocalDate fecha) {
-        return "redirect:/calendario/anotarse?fecha=" + fecha;
+    private String redirectToSignupForm(String query) {
+        return "redirect:/calendario/anotarse" + query;
     }
 
     // Same as AnotarseController's: only a guest's details ride along, a
     // signed-in player's come from their session.
-    private String redirectToDeckList(Player player, LocalDate fecha, RedirectAttributes redirectAttributes) {
+    private String redirectToDeckList(Player player, LeagueEvent event, RedirectAttributes redirectAttributes) {
         if (!player.isGoogleAccount()) {
             redirectAttributes.addFlashAttribute("signupNombre", player.fullName());
             redirectAttributes.addFlashAttribute("signupCedula", player.cedula());
         }
-        return "redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha;
+        return "redirect:/calendario/anotarse/deck/reservar" + event.query();
     }
 }

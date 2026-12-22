@@ -89,11 +89,11 @@
                                 <p class="tooltip-desc" th:if="${event.description}" th:text="${event.description}">Descripcion</p>
                             </div>
 
-                            <div th:if="${!#lists.isEmpty(signupsByDate[day.date])}" class="tooltip-signups">
-                                <p class="tooltip-signups-label">Anotados
-                                    (<span th:text="${#lists.size(signupsByDate[day.date])}">0</span>)</p>
+                            <div th:each="group : ${signupsByDate[day.date]}" class="tooltip-signups">
+                                <p class="tooltip-signups-label"><th:block th:if="${group.place != null}" th:text="${group.place + ' · '}"></th:block>Anotados
+                                    (<span th:text="${#lists.size(group.attendees)}">0</span>)</p>
                                 <ul class="tooltip-signups-list">
-                                    <li th:each="attendee : ${signupsByDate[day.date]}"><span th:text="${attendee.fullName + ' - ' + attendee.deck}">Nombre - Deck</span><span class="deck-colors" th:if="${!#lists.isEmpty(attendee.deckColors)}"><th:block th:each="color : ${attendee.deckColors}"><span th:replace="~{fragments/icons :: mana(${color})}"></span></th:block></span></li>
+                                    <li th:each="attendee : ${group.attendees}"><span th:text="${attendee.fullName + ' - ' + attendee.deck}">Nombre - Mazo propio</span></li>
                                 </ul>
                             </div>
                         </div>
@@ -157,11 +157,11 @@
                         </a>
                       </div>
 
-                      <div th:if="${!#lists.isEmpty(signupsByDate[day.date])}" class="agenda-signups">
-                          <p class="agenda-signups-label">Anotados
-                              (<span th:text="${#lists.size(signupsByDate[day.date])}">0</span>):</p>
+                      <div th:each="group : ${signupsByDate[day.date]}" class="agenda-signups">
+                          <p class="agenda-signups-label"><th:block th:if="${group.place != null}" th:text="${group.place + ' · '}"></th:block>Anotados
+                              (<span th:text="${#lists.size(group.attendees)}">0</span>):</p>
                           <ul class="agenda-signups-list">
-                              <li th:each="attendee : ${signupsByDate[day.date]}"><span th:text="${attendee.fullName + ' - ' + attendee.deck}">Nombre - Deck</span><span class="deck-colors" th:if="${!#lists.isEmpty(attendee.deckColors)}"><th:block th:each="color : ${attendee.deckColors}"><span th:replace="~{fragments/icons :: mana(${color})}"></span></th:block></span></li>
+                              <li th:each="attendee : ${group.attendees}"><span th:text="${attendee.fullName + ' - ' + attendee.deck}">Nombre - Mazo propio</span></li>
                           </ul>
                       </div>
                     </li>

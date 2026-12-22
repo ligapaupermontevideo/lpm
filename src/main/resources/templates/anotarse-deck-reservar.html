@@ -6,7 +6,7 @@
     <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
     <link rel="icon" th:href="@{/favicon-32x32.png}" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" th:href="@{/apple-touch-icon.png}">
-    <title>Liga Pauper Montevideo - Reserva de deck</title>
+    <title>Liga Pauper Montevideo - Reserva de mazo</title>
     <link rel="preload" th:href="@{/fonts/Beleren2016-Bold.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" th:href="@{/fonts/Beleren2016SmallCaps-Bold.woff2}" as="font" type="font/woff2" crossorigin>
     <script th:replace="~{fragments/layout :: theme-init}"></script>
@@ -14,18 +14,18 @@
 </head>
 <body>
 
-<header th:replace="~{fragments/layout :: header('Reserva de deck')}"></header>
+<header th:replace="~{fragments/layout :: header('Reserva de mazo')}"></header>
 
 <main>
     <section class="reservas-section">
         <p th:if="${errorMessage}" class="reserva-toast reserva-toast-error" th:text="${errorMessage}">Error</p>
 
         <p class="deck-choice-intro">
-            Eleg&iacute; un deck para el <strong th:text="${fechaLabel}">fecha</strong>.
+            Eleg&iacute; un mazo para el <strong th:text="${fechaLabel}">fecha</strong>.
         </p>
 
         <div th:if="${#lists.isEmpty(decks)}" class="no-events">
-            No se pudo cargar la lista de decks en este momento. Volve a intentar mas tarde.
+            No se pudo cargar la lista de mazos en este momento. Volve a intentar mas tarde.
         </div>
 
         <div th:unless="${#lists.isEmpty(decks)}" class="deck-grid">
@@ -39,7 +39,7 @@
                    th:attr="aria-label=|Ver ${deck.name} en Moxfield|">
                     <span th:replace="~{fragments/icons :: icon('external-link')}"></span>
                 </a>
-                <span class="deck-tile-name" th:text="${deck.name}">Deck</span>
+                <span class="deck-tile-name" th:text="${deck.name}">Mazo</span>
                 <span class="deck-colors">
                     <th:block th:each="color : ${deck.colors}">
                         <span th:replace="~{fragments/icons :: mana(${color})}"></span>
@@ -51,7 +51,7 @@
                         <input type="hidden" name="nombre" th:value="${nombre}"/>
                         <input type="hidden" name="cedula" th:value="${cedula}"/>
                     </th:block>
-                    <input type="hidden" name="fecha" th:value="${fecha}"/>
+                    <input type="hidden" name="evento" th:value="${evento}"/>
                     <input type="hidden" name="deckId" th:value="${deck.id}"/>
                     <button type="submit" class="deck-tile-reserve-btn"
                             th:disabled="${reserved}"
@@ -60,7 +60,7 @@
             </div>
         </div>
 
-        <a class="back-home" th:href="@{/calendario/anotarse(fecha=${fecha})}">&larr; Volver</a>
+        <a class="back-home" th:href="${signupFormUrl}">&larr; Volver</a>
     </section>
 </main>
 

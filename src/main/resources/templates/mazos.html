@@ -19,7 +19,7 @@
 <main>
     <section class="reservas-section">
         <div th:if="${#lists.isEmpty(decks)}" class="no-events">
-            No se pudo cargar la lista de decks en este momento. Volve a intentar mas tarde.
+            No se pudo cargar la lista de mazos en este momento. Volve a intentar mas tarde.
         </div>
 
         <div th:unless="${#lists.isEmpty(decks)}" class="deck-grid">
@@ -30,7 +30,7 @@
                 <span class="deck-tile-external" aria-hidden="true">
                     <span th:replace="~{fragments/icons :: icon('external-link')}"></span>
                 </span>
-                <span class="deck-tile-name" th:text="${deck.name}">Deck</span>
+                <span class="deck-tile-name" th:text="${deck.name}">Mazo</span>
                 <span class="deck-colors">
                     <th:block th:each="color : ${deck.colors}">
                         <span th:replace="~{fragments/icons :: mana(${color})}"></span>
