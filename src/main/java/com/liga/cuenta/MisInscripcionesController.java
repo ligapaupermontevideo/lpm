@@ -33,9 +33,9 @@ import java.util.Optional;
  * Without a signed-in player, both the page and the cancel action send the
  * visitor to sign in (or home, if sign-in is off) and change nothing.
  * <p>
- * Cancelling has the same time limit as signing up (18:00 on the day, see
- * {@link RegistrableDatesService#isBeforeCutoff}) and also cancels that
- * date's deck reservation, which frees the deck for someone else.
+ * Cancelling has the same time limit as signing up (see
+ * {@link RegistrableDatesService#isBeforeCutoff}) and also cancels the deck
+ * reservation that went with it, which frees the deck for someone else.
  */
 @Controller
 public class MisInscripcionesController {
@@ -58,8 +58,13 @@ public class MisInscripcionesController {
         this.registrableDatesService = registrableDatesService;
     }
 
-    /** One upcoming sign-up as the page shows it; {@code deckName} is null when bringing their own. */
-    public record MySignup(LocalDate date, String dateLabel, String eventTitle, String deckName, boolean cancellable) {
+    /**
+     * One upcoming sign-up as the page shows it. {@code label} is its date,
+     * time and store in one line; {@code deckName} is null when bringing
+     * their own.
+     */
+    public record MySignup(LocalDate date, String eventId, String dateLabel, String place, String label,
+                           String eventTitle, String deckName, boolean cancellable) {
     }
 
     @GetMapping(PATH)
@@ -82,6 +87,7 @@ public class MisInscripcionesController {
 
     @PostMapping(PATH + "/cancelar")
     public String cancel(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                         @RequestParam(required = false) String evento,
                          RedirectAttributes redirectAttributes,
                          @AuthenticationPrincipal OidcUser user) {
         sectionAccess.requireEnabled("/calendario");
@@ -89,32 +95,37 @@ public class MisInscripcionesController {
             return redirectToSignIn();
         }
 
-        String dateLabel = registrableDatesService.toDateOption(fecha).label();
-        if (!registrableDatesService.isBeforeCutoff(fecha)) {
+        String playerKey = Player.of(user).key();
+        String eventId = evento == null || evento.isBlank() ? null : evento;
+        Optional<EventSignup> signup = signupStore.find(playerKey, fecha, eventId);
+        if (signup.isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "No tenes una inscripcion para el "
+                    + registrableDatesService.toDateOption(fecha).label() + ".");
+            return "redirect:" + PATH;
+        }
+        String label = registrableDatesService.toLabel(signup.get());
+        if (!registrableDatesService.isBeforeCutoff(signup.get())) {
             redirectAttributes.addFlashAttribute("errorMessage",
-                    "La inscripcion del " + dateLabel + " ya no se puede cancelar desde el sitio. "
+                    "La inscripcion del " + label + " ya no se puede cancelar desde el sitio. "
                             + "Avisale a los organizadores.");
             return "redirect:" + PATH;
         }
 
-        String playerKey = Player.of(user).key();
-        if (!signupStore.cancel(playerKey, fecha)) {
-            redirectAttributes.addFlashAttribute("errorMessage", "No tenes una inscripcion para el " + dateLabel + ".");
-            return "redirect:" + PATH;
-        }
-        Optional<DeckReservation> freedDeck = reservationStore.cancel(playerKey, fecha);
+        signupStore.cancel(playerKey, fecha, eventId);
+        Optional<DeckReservation> freedDeck = reservationStore.cancel(playerKey, fecha, eventId);
 
-        redirectAttributes.addFlashAttribute("cancelledDate", dateLabel);
+        redirectAttributes.addFlashAttribute("cancelledDate", label);
         freedDeck.ifPresent(reservation -> redirectAttributes.addFlashAttribute("freedDeck", reservation.deckName()));
         return "redirect:" + PATH;
     }
 
     private MySignup toView(String playerKey, EventSignup signup) {
-        String deckName = reservationStore.forPlayerOn(playerKey, signup.date())
-                .map(DeckReservation::deckName)
-                .orElse(null);
-        return new MySignup(signup.date(), registrableDatesService.toDateOption(signup.date()).label(),
-                signup.eventTitle(), deckName, registrableDatesService.isBeforeCutoff(signup.date()));
+        Optional<DeckReservation> deck = reservationStore.find(playerKey, signup.date(), signup.eventId());
+        return new MySignup(signup.date(), signup.eventId(),
+                registrableDatesService.toDateOption(signup.date()).label(), signup.place(),
+                registrableDatesService.toLabel(signup), signup.eventTitle(),
+                deck.map(DeckReservation::deckName).orElse(null),
+                registrableDatesService.isBeforeCutoff(signup));
     }
 
     // LoginController sends the visitor to Google and back here, or home

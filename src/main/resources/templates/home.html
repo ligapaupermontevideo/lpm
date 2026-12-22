@@ -35,11 +35,11 @@
                     <span th:replace="~{fragments/icons :: icon('users')}"></span>
                     <span th:text="${nextSignups == 1} ? '1 anotado' : ${nextSignups} + ' anotados'">12 anotados</span>
                 </span>
-                <span th:if="${nextEvent.noDecks}" class="home-hero-badge">Traé tu propio deck</span>
+                <span th:if="${nextEvent.noDecks}" class="home-hero-badge">Traé tu propio mazo</span>
             </div>
             <div class="home-hero-actions">
                 <a class="btn-hero btn-hero-primary"
-                   th:href="@{/calendario/anotarse(fecha=${nextDate.value})}">Anotarme</a>
+                   th:href="${nextSignupUrl}">Anotarme</a>
                 <a class="btn-hero btn-hero-secondary" th:href="@{/calendario}">
                     <span th:replace="~{fragments/icons :: icon('calendar')}"></span>
                     Ver calendario
@@ -69,10 +69,10 @@
                 <li th:each="date : ${upcomingDates}" class="upcoming-row">
                     <div class="upcoming-info">
                         <span class="upcoming-date" th:text="${date.label}">Jueves 18 de diciembre</span>
-                        <span class="upcoming-title" th:text="${date.title}">Fecha oficial</span>
+                        <span class="upcoming-title" th:text="${date.place != null ? date.title + ' · ' + date.place : date.title}">Fecha oficial</span>
                     </div>
                     <div class="upcoming-pills">
-                        <span th:if="${date.noDecks}" class="pill">Traé tu deck</span>
+                        <span th:if="${date.noDecks}" class="pill">Traé tu mazo</span>
                         <span th:if="${date.registrable and date.signups > 0}" class="pill pill-strong"
                               th:text="${date.signups == 1} ? '1 anotado' : ${date.signups} + ' anotados'">12 anotados</span>
                         <span th:if="${date.registrable and date.signups == 0}" class="pill pill-strong">Inscripción abierta</span>
@@ -105,7 +105,7 @@
 
         <section th:if="${decksEnabled and deckCount > 0}" class="preview-card">
             <div class="preview-header">
-                <h2 class="preview-title" th:text="${deckCount} + ' decks para reservar'">36 decks para reservar</h2>
+                <h2 class="preview-title" th:text="${deckCount} + ' mazos para reservar'">36 mazos para reservar</h2>
                 <a class="preview-link" th:href="@{/mazos}">Ver todos los mazos</a>
             </div>
             <div class="deck-preview-grid">

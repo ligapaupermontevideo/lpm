@@ -120,7 +120,8 @@ class SignupModesTest {
                         containsString("action=\"/mis-inscripciones/cancelar\""),
                         containsString("name=\"_csrf\""))));
 
-        mvc.perform(post("/mis-inscripciones/cancelar").with(bruno()).with(csrf()).param("fecha", fecha.toString()))
+        mvc.perform(post("/mis-inscripciones/cancelar").with(bruno()).with(csrf())
+                        .param("fecha", fecha.toString()).param("evento", "1"))
                 .andExpect(redirectedUrl("/mis-inscripciones"));
         assertThat(signupStore.all()).noneMatch(signup -> "account-bruno".equals(signup.googleId()));
     }

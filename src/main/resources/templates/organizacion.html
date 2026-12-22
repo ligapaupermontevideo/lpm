@@ -25,7 +25,7 @@
             <p>
                 Cancelaste la inscripci&oacute;n de <strong th:text="${cancelledName}">Nombre</strong>
                 del <strong th:text="${cancelledDate}">fecha</strong><span
-                    th:if="${freedDeck}"> y qued&oacute; libre el deck <strong th:text="${freedDeck}">Deck</strong></span>.
+                    th:if="${freedDeck}"> y qued&oacute; libre el mazo <strong th:text="${freedDeck}">Mazo</strong></span>.
             </p>
         </div>
 
@@ -36,11 +36,15 @@
         <article th:each="group : ${dates}" class="organizer-date">
             <h2 class="organizer-date-title">
                 <span th:text="${group.dateLabel}">Miércoles 16 de diciembre</span>
-                <span class="organizer-date-event" th:text="${group.eventTitle}">Fecha Oficial</span>
+                <span class="organizer-date-event" th:text="${group.place != null ? group.place + ' · ' + group.eventTitle : group.eventTitle}">Fecha Oficial</span>
             </h2>
             <p class="organizer-date-summary"
-               th:text="|${#lists.size(group.signups)} ${#lists.size(group.signups) == 1 ? 'inscripto' : 'inscriptos'} · ${group.decksReserved} ${group.decksReserved == 1 ? 'deck reservado' : 'decks reservados'}|">
-                3 inscriptos · 1 deck reservado
+               th:text="|${#lists.size(group.signups)} ${#lists.size(group.signups) == 1 ? 'inscripto' : 'inscriptos'} · ${#lists.size(group.decksToBring)} ${#lists.size(group.decksToBring) == 1 ? 'mazo reservado' : 'mazos reservados'}|">
+                3 inscriptos · 1 mazo reservado
+            </p>
+            <p th:unless="${#lists.isEmpty(group.decksToBring)}" class="organizer-decks">
+                <strong>Mazos para llevar:</strong>
+                <span th:text="${#strings.listJoin(group.decksToBring, ', ')}">Esper Ninjas, Elves</span>
             </p>
 
             <table class="reservas-table organizer-table">
@@ -48,7 +52,7 @@
                 <tr>
                     <th>Nombre</th>
                     <th>C&eacute;dula / cuenta de Google</th>
-                    <th>Deck</th>
+                    <th>Mazo</th>
                     <th>Anotado</th>
                     <th><span class="visually-hidden">Acciones</span></th>
                 </tr>
@@ -60,14 +64,15 @@
                         <span th:text="${row.contact}">12345678</span>
                         <span th:if="${row.googleAccount}" class="organizer-tag">Google</span>
                     </td>
-                    <td data-label="Deck" th:text="${row.deckName != null ? row.deckName : 'Propio'}">Propio</td>
+                    <td data-label="Mazo" th:text="${row.deckName != null ? row.deckName : 'Propio'}">Propio</td>
                     <td data-label="Anotado" th:text="${#temporals.format(row.signedUpAt, 'dd/MM HH:mm')}">15/12 20:10</td>
                     <td class="organizer-actions">
                         <form method="post" th:action="@{/organizacion/cancelar}"
                               th:data-confirm="${row.deckName != null}
-                                  ? |¿Cancelar la inscripción de ${row.fullName} del ${group.dateLabel}? El deck ${row.deckName} queda libre.|
-                                  : |¿Cancelar la inscripción de ${row.fullName} del ${group.dateLabel}?|">
+                                  ? |¿Cancelar la inscripción de ${row.fullName} del ${group.place != null ? group.dateLabel + ' · ' + group.place : group.dateLabel}? El mazo ${row.deckName} queda libre.|
+                                  : |¿Cancelar la inscripción de ${row.fullName} del ${group.place != null ? group.dateLabel + ' · ' + group.place : group.dateLabel}?|">
                             <input type="hidden" name="fecha" th:value="${group.date}"/>
+                            <input type="hidden" name="evento" th:value="${row.eventId}"/>
                             <input type="hidden" name="jugador" th:value="${row.playerKey}"/>
                             <button type="submit" class="my-signup-cancel-btn">Cancelar</button>
                         </form>

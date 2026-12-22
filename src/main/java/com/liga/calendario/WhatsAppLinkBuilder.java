@@ -51,14 +51,16 @@ public class WhatsAppLinkBuilder {
     }
 
     private String confirmationUrl(CalendarEvent event, String fullName, String idLabel, String id, String deckName) {
-        String deckLine = deckName != null ? "- Deck: " + deckName : "- Lleva su propio deck";
+        String deckLine = deckName != null ? "- Mazo: " + deckName : "- Lleva su propio mazo";
         String message = """
                 Hola! Me anoto para jugar esta fecha de la liga:
                 - Nombre: %s
                 - %s: %s
                 - Fecha: %s (%s)
                 %s"""
-                .formatted(fullName, idLabel, id, event.getStartDate().format(WHATSAPP_DATE), event.getDisplayTitle(), deckLine);
+                .formatted(fullName, idLabel, id, event.getStartDate().format(WHATSAPP_DATE),
+                        event.getVenue() == null ? event.getDisplayTitle() : event.getDisplayTitle() + ", " + event.getVenue(),
+                        deckLine);
 
         String encoded = URLEncoder.encode(message, StandardCharsets.UTF_8);
         return "https://wa.me/" + whatsappNumber + "?text=" + encoded;

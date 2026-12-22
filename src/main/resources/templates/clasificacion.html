@@ -106,7 +106,7 @@
             <!-- Metagame -->
             <section class="preview-card" th:unless="${#lists.isEmpty(standings.metagame)}">
                 <div class="preview-header">
-                    <h2 class="preview-title">Decks m&aacute;s jugados</h2>
+                    <h2 class="preview-title">Mazos m&aacute;s jugados</h2>
                     <span class="standings-count" th:text="|${#lists.size(standings.metagame)} arquetipos|">37 arquetipos</span>
                 </div>
                 <!-- Every archetype gets a slice and a legend row; hovering one
@@ -114,13 +114,13 @@
                 <figure class="metagame-pie" th:with="slices=${standings.metagamePie()}">
                     <div class="metagame-pie-chart-wrap">
                         <svg class="metagame-pie-chart" viewBox="0 0 200 200" role="img"
-                             th:attr="aria-label=|Reparto de los ${#lists.size(slices)} arquetipos sobre ${standings.totalDeckUsage()} decks jugados|">
+                             th:attr="aria-label=|Reparto de los ${#lists.size(slices)} arquetipos sobre ${standings.totalDeckUsage()} mazos jugados|">
                             <g th:each="slice : ${slices}" class="pie-slice" th:attr="data-index=${slice.index}">
-                                <title th:text="|${slice.deck.name}: ${slice.deck.usageCount} (${#numbers.formatDecimal(slice.percent, 1, 1, 'COMMA')}%)|">Deck</title>
+                                <title th:text="|${slice.deck.name}: ${slice.deck.usageCount} (${#numbers.formatDecimal(slice.percent, 1, 1, 'COMMA')}%)|">Mazo</title>
                                 <path th:each="band : ${slice.bands}" th:attr="d=${band.path}" th:style="|fill: ${band.color}|"></path>
                             </g>
                             <text x="100" y="98" class="pie-total" th:text="${standings.totalDeckUsage()}">188</text>
-                            <text x="100" y="118" class="pie-total-label">decks jugados</text>
+                            <text x="100" y="118" class="pie-total-label">mazos jugados</text>
                         </svg>
                     </div>
                     <figcaption class="pie-legend-wrap">

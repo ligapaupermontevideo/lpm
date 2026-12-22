@@ -43,7 +43,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        String view = controller.deckList(fecha, model, null);
+        String view = controller.deckList(fecha, null, model, null);
 
         assertThat(view).isEqualTo("anotarse-deck-reservar");
         assertThat(model.getAttribute("nombre")).isEqualTo("Juan Perez");
@@ -59,7 +59,7 @@ class DeckReservaControllerTest {
         DeckReservaController controller = controller();
         Model model = new ConcurrentModel();
 
-        String view = controller.deckList(fecha, model, null);
+        String view = controller.deckList(fecha, null, model, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
     }
@@ -73,7 +73,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        String view = controller.deckList(fecha, model, null);
+        String view = controller.deckList(fecha, null, model, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
     }
@@ -87,7 +87,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        String view = controller.deckList(fecha, model, null);
+        String view = controller.deckList(fecha, null, model, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
     }
@@ -105,7 +105,7 @@ class DeckReservaControllerTest {
         model.addAttribute("signupNombre", "Juan Perez");
         model.addAttribute("signupCedula", "12345672");
 
-        controller.deckList(fecha, model, null);
+        controller.deckList(fecha, null, model, null);
 
         @SuppressWarnings("unchecked")
         Set<String> reservedDeckIds = (Set<String>) model.getAttribute("reservedDeckIds");
@@ -123,7 +123,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(reservationStore.all()).hasSize(1);
@@ -149,7 +149,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
+        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, deck.id(), redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("confirmedDate")).isNotNull();
         assertThat(redirectAttributes.getFlashAttributes()).doesNotContainKey("whatsappUrl");
@@ -167,7 +167,7 @@ class DeckReservaControllerTest {
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
+        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, deck.id(), redirectAttributes, null);
 
         // A failed attempt (deck taken) leaves them free to try again —
         // they must not already count as signed up.
@@ -186,7 +186,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isEqualTo("Ya estas anotado para esa fecha.");
@@ -199,7 +199,7 @@ class DeckReservaControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         Deck deck = DeckCatalog.ALL.get(0);
 
-        String view = controller.reserveDeck("  ", "12345672", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes, null);
+        String view = controller.reserveDeck("  ", "12345672", LocalDate.of(2026, 10, 15), null, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=2026-10-15");
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
@@ -211,7 +211,7 @@ class DeckReservaControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         Deck deck = DeckCatalog.ALL.get(0);
 
-        controller.reserveDeck("Juan Perez", "1.234.567-9", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes, null);
+        controller.reserveDeck("Juan Perez", "1.234.567-9", LocalDate.of(2026, 10, 15), null, deck.id(), redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
     }
@@ -223,7 +223,7 @@ class DeckReservaControllerTest {
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
         Deck deck = DeckCatalog.ALL.get(0);
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", LocalDate.of(2026, 10, 15), deck.id(), redirectAttributes, null);
+        controller.reserveDeck("Juan Perez", "1.234.567-2", LocalDate.of(2026, 10, 15), null, deck.id(), redirectAttributes, null);
 
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
     }
@@ -239,11 +239,11 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage"))
-                .isEqualTo("Para esta fecha no se pueden reservar decks de la liga, tenes que llevar el tuyo.");
+                .isEqualTo("Para esta fecha no se pueden reservar mazos de la liga, tenes que llevar el tuyo.");
         assertThat(reservationStore.all()).isEmpty();
         assertThat(signupStore.all()).isEmpty();
     }
@@ -255,7 +255,7 @@ class DeckReservaControllerTest {
         DeckReservaController controller = controller(fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, "no-existe", redirectAttributes, null);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, "no-existe", redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isNotNull();
@@ -270,12 +270,13 @@ class DeckReservaControllerTest {
         DeckReservationStore reservationStore = new DeckReservationStore();
         Deck deck = DeckCatalog.ALL.get(0);
         Deck otherDeck = DeckCatalog.ALL.get(1);
-        reservationStore.reserve(new DeckReservation("12345672", "Juan Perez", deck.id(), deck.name(), fecha, LocalDateTime.now()));
+        reservationStore.reserve(new DeckReservation("12345672", "Juan Perez", deck.id(), deck.name(), fecha,
+                LocalDateTime.now(), null, null, "1"));
         DeckReservaController controller = controllerWithStores(new EventSignupStore(), reservationStore,
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, otherDeck.id(), redirectAttributes, null);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, otherDeck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage")).isEqualTo("Ya tenes una reserva para esa fecha.");
@@ -293,11 +294,11 @@ class DeckReservaControllerTest {
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, deck.id(), redirectAttributes, null);
+        String view = controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, deck.id(), redirectAttributes, null);
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);
         assertThat(redirectAttributes.getFlashAttributes().get("errorMessage"))
-                .isEqualTo("Ese deck ya fue reservado para esa fecha. Elegi otro.");
+                .isEqualTo("Ese mazo ya fue reservado para esa fecha. Elegi otro.");
         assertThat(reservationStore.all()).hasSize(1);
     }
 
@@ -309,7 +310,7 @@ class DeckReservaControllerTest {
         DeckReservaController controller = controller(fixedClockAt(LocalDate.of(2026, 10, 1)));
         Model model = new ConcurrentModel();
 
-        String view = controller.deckList(fecha, model, googleUser("account-1", "Ana Gomez", "ana@example.com"));
+        String view = controller.deckList(fecha, null, model, googleUser("account-1", "Ana Gomez", "ana@example.com"));
 
         assertThat(view).isEqualTo("anotarse-deck-reservar");
         assertThat(model.getAttribute("nombre")).isEqualTo("Ana Gomez");
@@ -327,7 +328,7 @@ class DeckReservaControllerTest {
         Deck deck = DeckCatalog.ALL.get(0);
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck(null, null, fecha, deck.id(), redirectAttributes,
+        String view = controller.reserveDeck(null, null, fecha, null, deck.id(), redirectAttributes,
                 googleUser("account-1", "Ana Gomez", "ana@example.com"));
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse?fecha=" + fecha);
@@ -350,9 +351,9 @@ class DeckReservaControllerTest {
         DeckReservaController controller = controllerWithStores(new EventSignupStore(), reservationStore,
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
 
-        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, DeckCatalog.ALL.get(0).id(),
+        controller.reserveDeck("Juan Perez", "1.234.567-2", fecha, null, DeckCatalog.ALL.get(0).id(),
                 new RedirectAttributesModelMap(), null);
-        controller.reserveDeck(null, null, fecha, DeckCatalog.ALL.get(1).id(),
+        controller.reserveDeck(null, null, fecha, null, DeckCatalog.ALL.get(1).id(),
                 new RedirectAttributesModelMap(), googleUser("account-1", "Juan Perez", "juan@example.com"));
 
         assertThat(reservationStore.all()).hasSize(2);
@@ -369,7 +370,7 @@ class DeckReservaControllerTest {
                 fixedClockAt(LocalDate.of(2026, 10, 1)));
         RedirectAttributesModelMap redirectAttributes = new RedirectAttributesModelMap();
 
-        String view = controller.reserveDeck(null, null, fecha, deck.id(), redirectAttributes,
+        String view = controller.reserveDeck(null, null, fecha, null, deck.id(), redirectAttributes,
                 googleUser("account-1", "Ana Gomez", "ana@example.com"));
 
         assertThat(view).isEqualTo("redirect:/calendario/anotarse/deck/reservar?fecha=" + fecha);

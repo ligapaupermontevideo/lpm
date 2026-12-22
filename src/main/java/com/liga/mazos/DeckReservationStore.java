@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -54,9 +54,11 @@ public class DeckReservationStore {
 
     /**
      * Atomically checks both uniqueness rules and records the reservation
-     * if they pass: one reservation per person per date (a guest by cédula,
+     * if they pass: one reservation per person per event (a guest by cédula,
      * a Google account by account — see {@link com.liga.shared.Player#key}),
-     * and one reservation per physical deck per date.
+     * and one use per physical deck per date. Decks don't travel between
+     * stores, so on a day with two events a deck reserved for one is taken
+     * for the other too, even for the same person.
      */
     public ReserveResult reserve(DeckReservation reservation) {
         synchronized (lock) {
@@ -64,7 +66,8 @@ public class DeckReservationStore {
                 if (!existing.date().equals(reservation.date())) {
                     continue;
                 }
-                if (existing.playerKey().equals(reservation.playerKey())) {
+                if (existing.playerKey().equals(reservation.playerKey())
+                        && Objects.equals(existing.eventId(), reservation.eventId())) {
                     return ReserveResult.PERSON_ALREADY_RESERVED;
                 }
                 if (existing.deckId().equals(reservation.deckId())) {
@@ -86,12 +89,12 @@ public class DeckReservationStore {
     }
 
     /**
-     * Removes this person's reservation for this date, if there is one, so
-     * the deck is free again for that date. Returns the removed reservation.
+     * Removes this person's reservation for this date and event, if there
+     * is one, which frees the deck. Returns the removed reservation.
      */
-    public Optional<DeckReservation> cancel(String playerKey, LocalDate date) {
+    public Optional<DeckReservation> cancel(String playerKey, LocalDate date, String eventId) {
         synchronized (lock) {
-            Optional<DeckReservation> found = forPlayerOn(playerKey, date);
+            Optional<DeckReservation> found = find(playerKey, date, eventId);
             found.ifPresent(reservation -> {
                 reservations.remove(reservation);
                 if (fileStore != null) {
@@ -102,17 +105,19 @@ public class DeckReservationStore {
         }
     }
 
-    /** This person's reservation for this date, if any. */
-    public Optional<DeckReservation> forPlayerOn(String playerKey, LocalDate date) {
+    /** This person's reservation for this date and event (null like in their sign-up), if any. */
+    public Optional<DeckReservation> find(String playerKey, LocalDate date, String eventId) {
         return reservations.stream()
-                .filter(reservation -> reservation.date().equals(date) && reservation.playerKey().equals(playerKey))
+                .filter(reservation -> reservation.date().equals(date) && reservation.playerKey().equals(playerKey)
+                        && Objects.equals(reservation.eventId(), eventId))
                 .findFirst();
     }
 
-    /** Which deck ids are already taken, grouped by the date they're taken for. */
-    public Map<LocalDate, Set<String>> reservedDeckIdsByDate() {
+    /** The decks already reserved for this date, at any of its events. */
+    public Set<String> reservedDeckIds(LocalDate date) {
         return reservations.stream()
-                .collect(Collectors.groupingBy(DeckReservation::date,
-                        Collectors.mapping(DeckReservation::deckId, Collectors.toSet())));
+                .filter(reservation -> reservation.date().equals(date))
+                .map(DeckReservation::deckId)
+                .collect(Collectors.toSet());
     }
 }

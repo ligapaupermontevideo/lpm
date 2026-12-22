@@ -14,18 +14,34 @@ import java.time.LocalDateTime;
  * zero-padded) form from {@link CedulaValidator#normalize}, and no
  * {@code googleId}/{@code email}; Google accounts the other way around.
  * Sign-ups saved before Google sign-in existed load as guests.
+ * <p>
+ * {@code eventId}, {@code eventStart} and {@code venue} say which of the
+ * day's events it's for, as the calendar had them at sign-up. They're null
+ * in sign-ups saved when those were only per day ({@code eventStart} and
+ * {@code venue} also when the calendar doesn't say).
  */
 public record EventSignup(String cedula, String fullName, LocalDate date, String eventTitle, LocalDateTime createdAt,
-                          String googleId, String email) {
+                          String googleId, String email,
+                          String eventId, LocalDateTime eventStart, String venue) {
 
     /** A guest sign-up. */
     public EventSignup(String cedula, String fullName, LocalDate date, String eventTitle, LocalDateTime createdAt) {
-        this(cedula, fullName, date, eventTitle, createdAt, null, null);
+        this(cedula, fullName, date, eventTitle, createdAt, null, null, null, null, null);
     }
 
     public static EventSignup of(Player player, LocalDate date, String eventTitle, LocalDateTime createdAt) {
         return new EventSignup(player.cedula(), player.fullName(), date, eventTitle, createdAt,
-                player.googleId(), player.email());
+                player.googleId(), player.email(), null, null, null);
+    }
+
+    public static EventSignup of(Player player, LeagueEvent event, LocalDateTime createdAt) {
+        return new EventSignup(player.cedula(), player.fullName(), event.date(), event.event().getDisplayTitle(),
+                createdAt, player.googleId(), player.email(), event.id(), event.start(), event.event().getVenue());
+    }
+
+    /** Time and store, or null if not known — see {@link LeagueEvent#place()}. */
+    public String place() {
+        return LeagueEvent.place(eventStart, venue);
     }
 
     /** Who signed up — see {@link Player#key(String, String)}. */

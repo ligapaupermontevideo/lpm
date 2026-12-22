@@ -1,8 +1,8 @@
 package com.liga.shared;
 
 import com.liga.clasificacion.LeagueStandingsService;
-import com.liga.calendario.CalendarEvent;
 import com.liga.calendario.EventSignupStore;
+import com.liga.calendario.LeagueEvent;
 import com.liga.calendario.RegistrableDatesService;
 import com.liga.calendario.RegistrableDatesService.Overview;
 import com.liga.mazos.Deck;
@@ -11,10 +11,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -49,7 +47,7 @@ public class HomeController {
     }
 
     /** One row of the "Próximas fechas" preview. */
-    public record UpcomingDateView(String label, String title, boolean registrable, boolean noDecks, long signups) {
+    public record UpcomingDateView(String label, String title, String place, boolean registrable, boolean noDecks, long signups) {
     }
 
     @GetMapping("/")
@@ -76,34 +74,33 @@ public class HomeController {
         return "home";
     }
 
-    // The hero shows the nearest date people can still sign up for — the
+    // The hero shows the nearest event people can still sign up for — the
     // same set the sign-up form offers — so its "Anotarme" button always
-    // lands on a date the form accepts. The preview then lists the dates
-    // after it, open for sign-up or not yet.
+    // lands on one the form accepts. The preview then lists the ones after
+    // it, open for sign-up or not yet (the same day's other store included).
     private void addCalendar(Model model) {
         Overview overview = registrableDatesService.overview(UPCOMING_DATES + 1);
-        Map<LocalDate, CalendarEvent> registrable = overview.registrable();
-
-        LocalDate heroDate = registrable.keySet().stream().min(LocalDate::compareTo).orElse(null);
-        if (heroDate != null) {
-            CalendarEvent event = registrable.get(heroDate);
-            model.addAttribute("nextDate", registrableDatesService.toDateOption(heroDate));
-            model.addAttribute("nextEvent", event);
-            model.addAttribute("nextSignups", signupStore.countFor(heroDate));
-            if (!event.isAllDay() && event.getStart() != null) {
-                model.addAttribute("nextTime", event.getStart().format(TIME_FORMAT));
+        LeagueEvent hero = overview.open().stream().findFirst().orElse(null);
+        if (hero != null) {
+            model.addAttribute("nextDate", registrableDatesService.toDateOption(hero.date()));
+            model.addAttribute("nextEvent", hero.event());
+            model.addAttribute("nextSignupUrl", "/calendario/anotarse" + hero.query());
+            model.addAttribute("nextSignups", signupStore.countFor(hero));
+            if (hero.start() != null) {
+                model.addAttribute("nextTime", hero.start().format(TIME_FORMAT));
             }
         }
 
         List<UpcomingDateView> upcoming = overview.upcoming().stream()
-                .filter(date -> !date.date().value().equals(heroDate))
+                .filter(date -> !date.event().equals(hero))
                 .limit(UPCOMING_DATES)
                 .map(date -> new UpcomingDateView(
                         date.date().label(),
-                        date.event().getDisplayTitle(),
+                        date.event().event().getDisplayTitle(),
+                        date.event().place(),
                         date.registrable(),
-                        date.event().isNoDecks(),
-                        signupStore.countFor(date.date().value())))
+                        date.event().event().isNoDecks(),
+                        signupStore.countFor(date.event())))
                 .toList();
         model.addAttribute("upcomingDates", upcoming);
     }

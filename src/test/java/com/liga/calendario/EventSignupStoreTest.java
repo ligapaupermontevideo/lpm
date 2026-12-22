@@ -23,13 +23,18 @@ class EventSignupStoreTest {
         store.signUp(new EventSignup("23456781", "Ana Gomez", date, "Fecha Oficial", LocalDateTime.now()));
         store.signUp(new EventSignup("12345672", "Juan Perez", date.plusDays(1), "Fecha Oficial", LocalDateTime.now()));
 
-        assertThat(store.countFor(date)).isEqualTo(2);
-        assertThat(store.countFor(date.plusDays(2))).isZero();
+        assertThat(store.countFor(on(date))).isEqualTo(2);
+        assertThat(store.countFor(on(date.plusDays(2)))).isZero();
     }
 
     private final EventSignupStore store = new EventSignupStore();
     private final LocalDate date = LocalDate.of(2026, 11, 14);
     private final LocalDate otherDate = LocalDate.of(2026, 11, 21);
+
+    private static LeagueEvent on(LocalDate date) {
+        return new LeagueEvent(new CalendarEvent("1", "Fecha Oficial", null, null,
+                date.atTime(19, 30), date.atTime(23, 0), false), true, true);
+    }
 
     private EventSignup signup(String cedula, LocalDate date) {
         return new EventSignup(cedula, "Juan Perez", date, "Fecha Oficial", LocalDateTime.now());
@@ -90,15 +95,15 @@ class EventSignupStoreTest {
     void isSignedUpIsFalseWithNoMatchingSignup() {
         store.signUp(signup("12345672", date));
 
-        assertThat(store.isSignedUp("12345672", otherDate)).isFalse();
-        assertThat(store.isSignedUp("41234563", date)).isFalse();
+        assertThat(store.isSignedUp("12345672", on(otherDate))).isFalse();
+        assertThat(store.isSignedUp("41234563", on(date))).isFalse();
     }
 
     @Test
     void isSignedUpIsTrueForAMatchingPersonAndDateWithoutRecordingAnything() {
         store.signUp(signup("12345672", date));
 
-        assertThat(store.isSignedUp("12345672", date)).isTrue();
+        assertThat(store.isSignedUp("12345672", on(date))).isTrue();
         assertThat(store.all()).hasSize(1);
     }
 
@@ -133,8 +138,8 @@ class EventSignupStoreTest {
         assertThat(store.signUp(EventSignup.of(account, date, "Fecha Oficial", LocalDateTime.now()))).isEqualTo(SignUpResult.OK);
         assertThat(store.signUp(EventSignup.of(account, date, "Fecha Oficial", LocalDateTime.now())))
                 .isEqualTo(SignUpResult.ALREADY_SIGNED_UP);
-        assertThat(store.isSignedUp(account.key(), date)).isTrue();
-        assertThat(store.countFor(date)).isEqualTo(2);
+        assertThat(store.isSignedUp(account.key(), on(date))).isTrue();
+        assertThat(store.countFor(on(date))).isEqualTo(2);
     }
 
     @Test
@@ -150,7 +155,7 @@ class EventSignupStoreTest {
         reloaded.loadFromDisk();
 
         assertThat(reloaded.all()).containsExactlyElementsOf(persisted.all());
-        assertThat(reloaded.isSignedUp(account.key(), date)).isTrue();
+        assertThat(reloaded.isSignedUp(account.key(), on(date))).isTrue();
         assertThat(Files.readString(tempDir.resolve("signups.json"))).doesNotContain("playerKey");
     }
 
@@ -166,6 +171,6 @@ class EventSignupStoreTest {
         assertThat(reloaded.all()).containsExactly(
                 new EventSignup("12345672", "Juan Perez", LocalDate.of(2026, 10, 15), "Fecha Oficial",
                         LocalDateTime.of(2026, 10, 1, 10, 0)));
-        assertThat(reloaded.isSignedUp("12345672", LocalDate.of(2026, 10, 15))).isTrue();
+        assertThat(reloaded.isSignedUp("12345672", on(LocalDate.of(2026, 10, 15)))).isTrue();
     }
 }
